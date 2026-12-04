@@ -39,7 +39,9 @@
 :root, :root.hc-dark {
     color-scheme: light;
     --pd-font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-    --pd-measure: 42rem;      /* LegalPage's column: about 68 characters of the body face */
+    --pd-measure: 50rem;      /* LegalPage's 42rem column, widened: about 80 characters of the body face */
+    --pd-rail: 14rem;         /* the "On this page" rail beside an article */
+    --pd-rail-gap: 3rem;
     --pd-head-top: clamp(32px, -3.4px + 7.528vw, 80px);
     --pd-rule: #d2d2d2;       /* Faq.astro's row hairline */
     --pd-backdrop: rgba(0, 0, 0, .4);
@@ -135,6 +137,31 @@ a { color: var(--ink); }
 .hcd-article .hc-toc li.hc-toc-h4 { padding-inline-start: 2rem; }
 .hcd-article .hc-toc a { display: inline; padding: 0; font-size: inherit; color: var(--ink-muted); }
 .hcd-article .hc-toc a:hover, .hcd-article .hc-toc a.hc-toc-active { color: var(--ink); font-weight: 400; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+/* Where there is room, Contents becomes an "On this page" rail beside the text, held in view while reading.
+   The page's column widens by the rail, so the breadcrumb, head, text and foot keep one left edge. */
+@media (min-width: 1180px) {
+    .pd-page main#hc-main:has(> .hcd-article) > * { width: min(100%, calc(var(--pd-measure) + var(--pd-rail-gap) + var(--pd-rail))); }
+    .hcd-article > :not(.hcd-article-body), .hcd-article-foot > * { max-width: var(--pd-measure); }
+    .hcd-article-body {
+        display: grid;
+        grid-template-columns: minmax(0, var(--pd-measure)) var(--pd-rail);
+        gap: var(--pd-rail-gap);
+        align-items: start;
+        margin-top: var(--gap-md);
+    }
+    .hcd-article-body > .hc-prose { grid-column: 1; grid-row: 1; margin-top: 0; }
+    .hcd-article .hc-toc, .hcd-article-body > .hc-toc {
+        grid-column: 2; grid-row: 1;
+        position: sticky; top: var(--s-24);
+        max-height: calc(100vh - 2 * var(--s-24)); overflow-y: auto;
+        margin: 0; padding-left: var(--s-16);
+        border-left: 1px solid var(--pd-rule);
+        font-size: .9375rem;
+    }
+    .hcd-article .hc-toc ul { columns: auto; margin-top: var(--s-12); }
+    .hcd-article .hc-toc li { padding-block: .3em; }
+}
 
 /* ---- The document: LegalPage's .legal ---------------------------------- */
 .hcd-article .hc-prose {
