@@ -1,0 +1,70 @@
+# /etc/caddy/sites/libredesk.caddy: installed by scripts/pcf/remote_deploy.sh (Libredesk repo).
+# Sites: the agent app behind the portal login, the public help centre, and a redirect from the old app address.
+
+# Libredesk reads the client IP from X-Client-IP (rate limits, IP blocks, activity log).
+# Drop every IP or identity header the client sent; the proxy sets X-Client-IP itself.
+(libredesk_strip_client_headers) {
+	request_header -X-Client-IP
+	request_header -X-Original-Forwarded-For
+	request_header -X-Real-IP
+	request_header -CF-Connecting-IP
+	request_header -Fastly-Client-Ip
+	request_header -True-Client-Ip
+	request_header -X-Forwarded
+	request_header -Forwarded-For
+	request_header -Forwarded
+	request_header -X-User-Email
+	request_header -X-User-Name
+}
+
+(libredesk_upstream) {
+	reverse_proxy 127.0.0.1:8440 {
+		import pcf_upstream
+		header_up X-Client-IP {remote_host}
+	}
+}
+
+# Old agent-app address: links in emails sent before the rename still work.
+libredesk.tools.pcf.network {
+	import pcf_site
+	redir https://support.tools.pcf.network{uri} 308
+}
+
+# Agent app. Everything sits behind the portal login (Libredesk's own login comes after it),
+# except what customers open from emails: the CSAT survey, its stylesheets and the email logo.
+support.tools.pcf.network {
+	import pcf_site
+	request_body {
+		max_size 50MB
+	}
+	route {
+		import libredesk_strip_client_headers
+		@customer path /csat/* /static/public/* /images/*
+		handle @customer {
+			import libredesk_upstream
+		}
+		forward_auth 127.0.0.1:8400 {
+			uri /auth/verify?app=libredesk
+		}
+		import libredesk_upstream
+	}
+}
+
+# Public help centre, no portal. Libredesk also answers app routes on this host, so only
+# help-centre paths get through. Temporary host until help.polkadot.com has DNS; the
+# noindex header goes when the help centre moves there.
+help.tools.pcf.network {
+	import pcf_site
+	request_body {
+		max_size 64KB
+	}
+	header X-Robots-Tag "noindex, nofollow"
+	route {
+		import libredesk_strip_client_headers
+		@helpcentre expression `(method('GET', 'HEAD') && path('/', '/en', '/en/*', '/static/public/*', '/uploads/*', '/robots.txt', '/sitemap.xml', '/api/v1/public/help-centers/*')) || (method('POST') && path('/api/v1/public/help-centers/*/articles/*/feedback'))`
+		handle @helpcentre {
+			import libredesk_upstream
+		}
+		respond 404
+	}
+}

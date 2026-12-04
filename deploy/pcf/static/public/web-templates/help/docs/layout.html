@@ -1,0 +1,333 @@
+{{ define "docs-header" }}{{ if .Data.HelpCenter.Embed }}{{ template "hc-embed-open" . }}{{ else }}{{ template "docs-site-header" . }}{{ end }}{{ end }}
+
+{{ define "docs-site-header" }}
+{{ template "hc-head" . }}
+<body class="hcd">
+    <a class="hc-skip-link" href="#hc-main">{{ .L.T "helpCenter.skipToContent" }}</a>
+    {{ template "hc-announcement" . }}
+    {{/* The developers.polkadot.com header (polkadot.com DocsHeader.astro): logo, centred nav pill, actions.
+         In the flow above 700px; a pinned glass pill below. The sentinel tells the pill when to show its rim. */}}
+    <span class="pd-header-sentinel" data-pd-sentinel aria-hidden="true"></span>
+    <header class="hcd-topbar pd-header" data-pd-header>
+        <div class="hcd-topbar-inner pd-header__bar">
+            <a class="hcd-brand pd-header__logo" href="{{ .Data.HelpCenter.BasePath }}">
+                {{ if .Data.HelpCenter.LogoURL }}<img class="hc-logo-light" src="{{ .Data.HelpCenter.LogoURL }}" alt="{{ .Data.HelpCenter.Name }}" />{{ if .Data.HelpCenter.LogoURLDark }}<img class="hc-logo-dark" src="{{ .Data.HelpCenter.LogoURLDark }}" alt="{{ .Data.HelpCenter.Name }}" />{{ end }}{{ else }}<span class="hcd-brand-name">{{ .Data.HelpCenter.Name }}</span>{{ end }}
+            </a>
+            {{ if .Data.HelpCenter.NavLinks }}
+            <nav class="hcd-topnav pd-nav" aria-label="{{ .L.T "globals.terms.main" }}" data-pd-nav>
+                {{ range .Data.HelpCenter.NavLinks }}<a class="pd-nav__link" href="{{ .URL }}">{{ .Label }}</a>{{ end }}
+            </nav>
+            {{ else }}<span></span>{{ end }}
+            <div class="hcd-topbar-end pd-header__end">
+                <a class="hcd-search-btn" href="{{ .Data.HelpCenter.BasePath }}/search" data-hcd-search-open aria-label="{{ .L.T "globals.terms.search" }}">
+                    {{ template "hc-search-icon" }}
+                    <span class="hcd-search-btn-label">{{ .L.T "globals.terms.search" }}</span>
+                    <span class="hcd-kbd-combo" aria-hidden="true"><kbd class="hcd-kbd hcd-kbd-mod">Ctrl</kbd><kbd class="hcd-kbd">K</kbd></span>
+                </a>
+                <div class="hc-nav-actions">
+                    {{ if gt (len .Data.HelpCenter.AvailableLocales) 1 }}{{ template "hc-lang-switcher" . }}{{ end }}
+                    {{ if .Data.HelpCenter.ShowThemeToggle }}{{ template "hc-theme-toggle" . }}{{ end }}
+                </div>
+                {{ if not .Data.LandingHero }}
+                <button type="button" class="hcd-sidebar-toggle pd-menu" data-hcd-sidebar-toggle aria-expanded="false" aria-controls="hcd-sidebar" aria-label="{{ .L.T "globals.terms.menu" }}">
+                    <span class="pd-menu__bars" aria-hidden="true"></span>
+                </button>
+                {{ end }}
+            </div>
+        </div>
+    </header>
+
+    <div class="hcd-search-layer" data-hcd-search hidden>
+        <div class="hcd-search-backdrop" data-hcd-search-close></div>
+        <div class="hcd-search-panel" role="dialog" aria-modal="true" aria-label="{{ .L.T "globals.terms.search" }}">
+            <button type="button" class="hcd-search-close" data-hcd-search-close aria-label="{{ .L.T "globals.messages.close" }}">{{ LucideIcon "x" }}</button>
+            <form class="hc-search" action="{{ .Data.HelpCenter.BasePath }}/search" method="GET" role="search" data-hc-autoselect data-hc-base="{{ .Data.HelpCenter.BasePath }}" data-hc-slug="{{ .Data.HelpCenter.Slug }}" data-hc-locale="{{ .Data.HelpCenter.CurrentLocale }}" data-hc-empty="{{ .L.T "helpCenter.noResults" }}" data-hc-results-one="{{ .L.Tc "helpCenter.resultsCount" 1 }}" data-hc-results="{{ .L.Tc "helpCenter.resultsCount" 2 }}">
+                {{ template "hc-search-icon" "hc-search-icon" }}
+                <input type="search" name="q" value="{{ .Data.Query }}" placeholder="{{ .L.T "helpCenter.searchPlaceholder" }}" aria-label="{{ .L.T "helpCenter.searchPlaceholder" }}" autocomplete="off" />
+                <button type="submit" class="hc-sr-only" tabindex="-1">{{ .L.T "globals.terms.search" }}</button>
+            </form>
+            <div class="hcd-search-hints">
+                <span><kbd class="hcd-kbd">↑</kbd><kbd class="hcd-kbd">↓</kbd> {{ .L.T "command.navigate" }}</span>
+                <span><kbd class="hcd-kbd">↵</kbd> {{ .L.T "globals.terms.select" }}</span>
+                <span><kbd class="hcd-kbd">esc</kbd> {{ .L.T "globals.messages.close" }}</span>
+            </div>
+        </div>
+    </div>
+
+    {{/* The home page is a landing page, as the developer site's front page: no sidebar. */}}
+    {{ if .Data.LandingHero }}
+    <div class="hcd-shell pd-landing">
+    {{ else }}
+    <div class="hcd-shell">
+        <div class="hcd-sidebar-backdrop" data-hcd-sidebar-close></div>
+        <aside class="hcd-sidebar" id="hcd-sidebar">
+            <div class="hcd-nav-summary hcd-nav-home">
+                <a class="hcd-nav-head" href="{{ .Data.HelpCenter.BasePath }}"{{ if .Data.LandingHero }} aria-current="page"{{ end }}>
+                    <span class="hcd-nav-icon">{{ LucideIcon "house" }}</span>
+                    <span>{{ .L.T "globals.terms.home" }}</span>
+                </a>
+            </div>
+            {{ if .Data.Tree }}
+            <nav class="hcd-nav" aria-label="{{ .L.Tc "globals.terms.collection" 2 }}">
+                {{ range .Data.Tree }}
+                {{ template "docs-nav-group" (map "Node" . "Root" true "Base" $.Data.HelpCenter.BasePath "ActiveCollection" $.Data.ActiveCollection "ActiveArticle" $.Data.ActiveArticle) }}
+                {{ end }}
+            </nav>
+            {{ end }}
+        </aside>
+    {{ end }}
+        <main id="hc-main" tabindex="-1">
+{{ end }}
+
+{{ define "docs-nav-group" }}
+<div class="hcd-nav-group{{ if .Root }} hcd-nav-root{{ end }}"{{ if eq .ActiveCollection .Node.Slug }} data-open{{ end }}>
+    <div class="hcd-nav-summary">
+        <a class="hcd-nav-head" {{ if and (eq .ActiveCollection .Node.Slug) (not .ActiveArticle) }}aria-current="page" {{ end }}href="{{ .Base }}/collections/{{ .Node.Slug }}">
+            {{ if .Root }}<span class="hcd-nav-icon">{{ with LucideIcon .Node.Icon }}{{ . }}{{ else }}{{ LucideIcon "folder" }}{{ end }}</span>{{ end }}
+            <span>{{ .Node.Name }}</span>
+        </a>
+        <button type="button" class="hcd-nav-toggle" aria-label="{{ .Node.Name }}" aria-expanded="{{ if eq .ActiveCollection .Node.Slug }}true{{ else }}false{{ end }}">
+            <svg class="hcd-nav-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+    </div>
+    <div class="hcd-nav-body">
+        {{ if .Node.Articles }}
+        <ul class="hcd-nav-list">
+            {{ range .Node.Articles }}
+            <li><a {{ if eq $.ActiveArticle .Slug }}aria-current="page" {{ end }}href="{{ $.Base }}/articles/{{ .Slug }}">{{ .Title }}</a></li>
+            {{ end }}
+        </ul>
+        {{ end }}
+        {{ range .Node.Children }}
+        {{ template "docs-nav-group" (map "Node" . "Root" false "Base" $.Base "ActiveCollection" $.ActiveCollection "ActiveArticle" $.ActiveArticle) }}
+        {{ end }}
+    </div>
+</div>
+{{ end }}
+
+{{ define "docs-footer" }}{{ if .Data.HelpCenter.Embed }}{{ template "hc-embed-close" . }}{{ else }}{{ template "docs-site-footer" . }}{{ end }}{{ end }}
+
+{{ define "docs-site-footer" }}
+        </main>
+    </div>
+    {{/* The developers.polkadot.com footer (polkadot.com SiteFooter.astro): lockup and ©, link columns, debossed wordmark. */}}
+    <footer class="pd-footer">
+        <div class="pd-footer__inner">
+            <div class="pd-footer__brand">
+                <img src="/static/public/static/pcf/upstream/logo-light.svg?v=8ff3f3670084" alt="Polkadot" width="157" height="38" />
+                <p class="pd-footer__copy">© 2026 Polkadot Community Foundation</p>
+            </div>
+            <div class="pd-footer__columns">
+                <nav class="pd-footer__column" aria-label="Help">
+                    <p class="pd-footer__heading">Help</p>
+                    <ul>
+                        <li><a href="{{ .Data.HelpCenter.BasePath }}">Help centre</a></li>
+                        <li><a href="{{ .Data.HelpCenter.BasePath }}/search">Search</a></li>
+                        <li><a href="mailto:help@polkadot.com">Contact support</a></li>
+                    </ul>
+                </nav>
+                {{ if .Data.HelpCenter.Theme.FooterLinks }}
+                <nav class="pd-footer__column" aria-label="More">
+                    <p class="pd-footer__heading">More</p>
+                    <ul>{{ range .Data.HelpCenter.Theme.FooterLinks }}<li><a href="{{ .URL }}">{{ .Label }}</a></li>{{ end }}</ul>
+                </nav>
+                {{ end }}
+                <nav class="pd-footer__column" aria-label="Polkadot">
+                    <p class="pd-footer__heading">Polkadot</p>
+                    <ul>
+                        <li><a href="https://polkadot.com">Main site</a></li>
+                        <li><a href="https://developers.polkadot.com">Developers</a></li>
+                        <li><a href="https://github.com/Polkadot-Community-Foundation" target="_blank" rel="noopener noreferrer">GitHub</a></li>
+                    </ul>
+                </nav>
+                <nav class="pd-footer__column" aria-label="Community">
+                    <p class="pd-footer__heading">Community</p>
+                    <ul>
+                        <li><a href="https://polkadot-discord.w3f.tools" target="_blank" rel="noopener noreferrer">Discord</a></li>
+                        <li><a href="https://www.youtube.com/channel/UCB7PbjuZLEba_znc7mEGNgw" target="_blank" rel="noopener noreferrer">YouTube</a></li>
+                        <li><a href="https://x.com/Polkadot" target="_blank" rel="noopener noreferrer">X</a></li>
+                        <li><a href="https://www.linkedin.com/company/polkadot-network" target="_blank" rel="noopener noreferrer">LinkedIn</a></li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+        <div class="pd-footer__stamp">{{ template "pd-wordmark" }}</div>
+    </footer>
+    {{ template "hc-shared-behavior" }}
+    <script>
+    (function () {
+        var layer = document.querySelector('[data-hcd-search]');
+        var input = layer && layer.querySelector('input[name="q"]');
+        var lastOpener = null;
+        // Hiding the page scrollbar widens the page. The same width goes back as padding so the content stays put.
+        function lockScroll(name, on) {
+            if (document.body.hasAttribute(name) === on) return;
+            var gap = window.innerWidth - document.documentElement.clientWidth;
+            document.body.toggleAttribute(name, on);
+            document.body.style.paddingInlineEnd = on && gap > 0 ? gap + 'px' : '';
+        }
+        function openSearch() {
+            lastOpener = document.activeElement;
+            layer.hidden = false;
+            lockScroll('data-hcd-modal-open', true);
+            if (input) {
+                input.focus();
+                // A term left from the last search is replaced by the next keystroke.
+                input.select();
+            }
+        }
+        function closeSearch() {
+            layer.hidden = true;
+            lockScroll('data-hcd-modal-open', false);
+            if (lastOpener && lastOpener.focus) lastOpener.focus();
+        }
+        if (layer) {
+            document.querySelectorAll('[data-hcd-search-open]').forEach(function (el) {
+                el.addEventListener('click', function (e) { e.preventDefault(); openSearch(); });
+            });
+            layer.querySelectorAll('[data-hcd-search-close]').forEach(function (el) {
+                el.addEventListener('click', closeSearch);
+            });
+            layer.addEventListener('keydown', function (e) {
+                if (e.key !== 'Tab') return;
+                var items = Array.from(layer.querySelectorAll('a[href], button, input')).filter(function (el) { return el.getClientRects().length && !el.disabled && el.tabIndex >= 0; });
+                if (!items.length) return;
+                var first = items[0], last = items[items.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            });
+            document.addEventListener('keydown', function (e) {
+                if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) {
+                    e.preventDefault();
+                    if (layer.hidden) { openSearch(); } else { closeSearch(); }
+                    return;
+                }
+                if (e.key === 'Escape' && !layer.hidden) {
+                    e.preventDefault();
+                    closeSearch();
+                    return;
+                }
+                if (e.key === '/' && layer.hidden) {
+                    var t = e.target;
+                    if (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA' && !t.isContentEditable) { e.preventDefault(); openSearch(); }
+                }
+            });
+            if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+                document.querySelectorAll('.hcd-kbd-mod').forEach(function (k) { k.textContent = '⌘'; });
+            }
+        }
+        // Nav pill: the link whose path the page is under is current; the longest match wins.
+        var best = null;
+        document.querySelectorAll('[data-pd-nav] a').forEach(function (a) {
+            if (a.origin !== location.origin) return;
+            var p = a.pathname.replace(/\/$/, '');
+            if ((location.pathname === p || location.pathname.indexOf(p + '/') === 0) && (!best || p.length > best.p.length)) best = { a: a, p: p };
+        });
+        if (best) { best.a.classList.add('is-current'); best.a.setAttribute('aria-current', 'page'); }
+        // The phone bar shows its rim once something has scrolled under it.
+        var header = document.querySelector('[data-pd-header]');
+        var sentinel = document.querySelector('[data-pd-sentinel]');
+        if (header && sentinel && 'IntersectionObserver' in window) {
+            new IntersectionObserver(function (entries) {
+                header.toggleAttribute('data-scrolled', !entries[0].isIntersecting);
+            }).observe(sentinel);
+        }
+        var shell = document.querySelector('.hcd-shell');
+        var toggle = document.querySelector('[data-hcd-sidebar-toggle]');
+        if (shell && toggle) {
+            var sidebar = shell.querySelector('.hcd-sidebar');
+            var mobile = window.matchMedia('(max-width: 1023px)');
+            var syncSidebar = function () {
+                var open = shell.hasAttribute('data-sidebar-open');
+                sidebar.inert = mobile.matches && !open;
+                lockScroll('data-hcd-sidebar-open', mobile.matches && open);
+            };
+            var closeSidebar = function () {
+                if (sidebar.contains(document.activeElement) && mobile.matches) toggle.focus();
+                shell.removeAttribute('data-sidebar-open');
+                toggle.setAttribute('aria-expanded', 'false');
+                syncSidebar();
+            };
+            syncSidebar();
+            mobile.addEventListener('change', closeSidebar);
+            toggle.addEventListener('click', function (e) {
+                var open = shell.hasAttribute('data-sidebar-open');
+                shell.toggleAttribute('data-sidebar-keyboard', e.detail === 0);
+                if (open) { closeSidebar(); } else {
+                    shell.setAttribute('data-sidebar-open', '');
+                    toggle.setAttribute('aria-expanded', 'true');
+                    syncSidebar();
+                    if (e.detail === 0) sidebar.querySelector('a[href], button').focus();
+                }
+            });
+            var backdrop = shell.querySelector('[data-hcd-sidebar-close]');
+            if (backdrop) backdrop.addEventListener('click', closeSidebar);
+            sidebar.addEventListener('keydown', function (e) {
+                if (e.key !== 'Tab' || !mobile.matches) return;
+                var items = Array.from(sidebar.querySelectorAll('a[href], button')).filter(function (el) { return el.getClientRects().length && !el.disabled; });
+                var first = items[0], last = items[items.length - 1];
+                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+            });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSidebar(); });
+        }
+        var setOpen = function (group, open) {
+            group.toggleAttribute('data-open', open);
+            var btn = group.querySelector(':scope > .hcd-nav-summary > .hcd-nav-toggle');
+            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        };
+        document.querySelectorAll('.hcd-nav-toggle').forEach(function (btn) {
+            var group = btn.closest('.hcd-nav-group');
+            var key = 'hc-nav:' + group.querySelector('.hcd-nav-head').getAttribute('href');
+            try {
+                var saved = sessionStorage.getItem(key);
+                if (saved !== null) setOpen(group, saved === 'true');
+            } catch (e) {}
+            btn.addEventListener('click', function () {
+                setOpen(group, !group.hasAttribute('data-open'));
+                try { sessionStorage.setItem(key, String(group.hasAttribute('data-open'))); } catch (e) {}
+            });
+        });
+        var current = document.querySelector('.hcd-nav [aria-current="page"]');
+        if (current) {
+            for (var g = current.closest('.hcd-nav-group'); g; g = g.parentElement && g.parentElement.closest('.hcd-nav-group')) setOpen(g, true);
+            var rail = current.closest('.hcd-sidebar');
+            if (rail) rail.scrollTop += current.getBoundingClientRect().top - rail.getBoundingClientRect().top - rail.clientHeight / 2 + current.clientHeight / 2;
+        }
+    })();
+    </script>
+    <script src="/static/public/static/help-center-search.js?v={{ AssetVer }}" defer></script>
+    {{ if .Data.HelpCenter.CustomJS }}<script>{{ .Data.HelpCenter.CustomJS }}</script>{{ end }}
+    {{ if .Data.HelpCenter.ShowThemeToggle }}{{ template "hc-theme-script" . }}{{ end }}
+{{ template "hc-livechat-widget" . }}
+</body>
+</html>
+{{ end }}
+
+{{ define "docs-breadcrumb" }}
+<nav class="hcd-breadcrumb" aria-label="{{ .L.T "globals.terms.breadcrumb" }}">
+    <ol>
+        <li><a href="{{ .Data.HelpCenter.BasePath }}">{{ .Data.HelpCenter.Name }}</a></li>
+        {{ range .Data.CollectionTrail }}
+        <li><a href="{{ $.Data.HelpCenter.BasePath }}/collections/{{ .Slug }}">{{ .Name }}</a></li>
+        {{ end }}
+        {{ if .Current }}<li><span class="hcd-crumb-current" aria-current="page">{{ .Current }}</span></li>{{ end }}
+    </ol>
+</nav>
+{{ end }}
+
+{{ define "docs-article-rows" }}
+<ul class="hcd-article-rows">
+    {{ range .Articles }}
+    <li>
+        <a href="{{ $.Base }}/articles/{{ .Slug }}">
+            <span class="hcd-row-body">
+                <span class="hcd-row-title">{{ .Title }}</span>
+                {{ if .Excerpt }}<span class="hcd-row-excerpt">{{ .Excerpt }}</span>{{ end }}
+            </span>
+            {{ template "hc-arrow-icon" }}
+        </a>
+    </li>
+    {{ end }}
+</ul>
+{{ end }}

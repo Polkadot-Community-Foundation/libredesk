@@ -1,0 +1,11 @@
+# Installed by scripts/pcf/remote_deploy.sh (Libredesk repo).
+[Unit]
+Description=Libredesk nightly backup (database dump + uploads)
+After=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/pcf-libredesk/backup.sh
+Slice=libredesk.slice
+Nice=10
+IOSchedulingClass=idle

@@ -1,0 +1,10 @@
+# Installed by scripts/pcf/remote_deploy.sh (Libredesk repo). 30 minutes before the 03:00 UTC EBS snapshot.
+[Unit]
+Description=Libredesk nightly backup
+
+[Timer]
+OnCalendar=*-*-* 02:30:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

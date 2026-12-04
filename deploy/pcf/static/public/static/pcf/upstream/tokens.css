@@ -1,0 +1,171 @@
+/* Design tokens lifted from Figma "Website" — the home page's two frames, now
+   521:14970 (Desktop - 17) and 521:17663 (iPhone 17 - 9). Figma variable
+   names are noted where they exist so the two stay traceable. */
+
+:root {
+  /* ---- Page ---------------------------------------------------------- */
+  --paper: #ffffff;
+  --ink: #000000;
+  --ink-muted: #5c5c5c;              /* inactive nav item */
+
+  /* ---- Card surfaces ------------------------------------------------- */
+  --card-ink: #000000;               /* Message / Pay / Customize stage */
+  --card-paper: #eeeeee;             /* the blog: inline code, the pager hover */
+
+  /* ---- Chrome ---------------------------------------------------------- */
+  /* The nav pill, the phone bar and the footer. Named rather than written as
+     #fff in the components, because the developer site runs the same header
+     and footer inverted and nothing else about them changes. */
+  --chrome: #ffffff;                 /* nav pill, menu button */
+  --chrome-sheer: rgba(255, 255, 255, 0.6);   /* the phone bar, over the page */
+  --chrome-mark: var(--ink);         /* hamburger bars, against --chrome */
+  --chrome-mark-inverse: #ffffff;    /* and against the phone bar's disc */
+  /* The phone bar's glass edge, once content is passing under it (91:27521).
+     The render has a 1px light rim all round, measured at 40–80% white and
+     brightest along the top; these average it. Figma's Glass effect does not
+     export, and a bar that frosts live content cannot be an image, so this is
+     the effect in CSS. Its refraction (the round ends pulling in whatever is
+     beside them) is not attempted: WebKit has no way to do it. */
+  --chrome-rim: rgba(255, 255, 255, 0.45);
+  --chrome-rim-top: rgba(255, 255, 255, 0.3);
+  --chrome-lift: 0 2px 12px rgba(0, 0, 0, 0.08);
+  /* The full-screen menu (489:12001): black on both sites. */
+  --sheet: #000000;
+  --sheet-ink: #ffffff;
+  --sheet-ink-muted: rgba(255, 255, 255, 0.5);
+  --footer-surface: var(--card-ink);
+  --footer-ink: #ffffff;
+  --footer-ink-muted: rgba(255, 255, 255, 0.5);
+  /* The debossed wordmark (SiteFooter.astro): the brightest of the light
+     falling on the footer — #161616 over the black, and #1c1c1c on the
+     phone, whose screen crushes the darker one — then what the letters'
+     edges catch and what they fall into. */
+  --footer-stamp-glow: rgba(255, 255, 255, 0.086);
+  --footer-stamp-glow-sm: rgba(255, 255, 255, 0.11);
+  --footer-stamp-light: #ffffff;
+  --footer-stamp-shade: #000000;
+
+  /* ---- Glow ellipses --------------------------------------------------- */
+  /* Figma exports these as blurred SVGs. Reproduced as CSS so they scale
+     with the layout instead of shipping fixed-size vectors. */
+  --glow-grey: #605f5f;              /* the purse, blur σ100 */
+
+  /* ---- Product-UI surfaces (bg/surface/*) ---------------------------- */
+  --surface-main: #0b0c0f;
+  --surface-container: #1a1b20;
+  --surface-nested: #23252a;
+  --surface-container-inverted: #ffffff;
+  --surface-nested-inverted: #f1f1f1;
+
+  /* ---- Product-UI foreground (fg/*) ---------------------------------- */
+  --fg-primary: #f4f4f5;
+  --fg-secondary: #8c8f98;
+  --fg-tertiary: #585b62;
+  --fg-primary-inverted: #0b0c0f;
+  --fg-secondary-inverted: #6f727a;
+  --stroke-tertiary: #8c8f98;
+  --stroke-secondary: #dadbe0;
+  /* The unread rule. No Figma variable of its own — the themes draw it as
+     stroke/secondary, but the dark one draws it darker than that. */
+  --stroke-divider: #404249;
+
+  /* ---- Accents (avatar/bg/*) ----------------------------------------- */
+  --ruby: #9f1239;
+  --turquoise: #0891b2;
+  --emerald: #064e3b;
+  --topaz: #c24c1b;
+
+  /* ---- Brand colours ---------------------------------------------------
+     Website-Marketing 58758:9342 ("Brand colours"): six swatches, in the
+     order drawn, and a gradient through them at 0/20/40/60/80/100%. The
+     Figma names none of them; these names are only for the code. Polkadot
+     pink (#E6007A) is not the brand colour. */
+  --brand-coral: #f2517a;
+  --brand-orange: #ff7600;
+  --brand-yellow: #fff044;
+  --brand-stone: #e0e1de;
+  --brand-blue: #3d82f1;
+  --brand-navy: #102133;
+
+  /* ---- Radius (Radius/*) --------------------------------------------- */
+  --r-card: 56px;                    /* Platform's OpenGov */
+  /* Desktop - 17 takes the home page's Message and Pay cards and the
+     Customize stage from 56 to 32. Its own token rather than a
+     new --r-card value, because the other pages' 56 cards did not move. */
+  --r-feature: 32px;
+  --r-news: 32px;
+  --r-nav: 48px;
+  --r-pill: 400px;
+  --r-lg: 24px;                      /* radiusLarge */
+  --r-md: 16px;                      /* radiusMediumIncreased */
+  --r-sm: 12px;                      /* radiusExtraMedium */
+  --r-full: 9999px;
+
+  /* ---- Space (Space/*) ----------------------------------------------- */
+  --s-2: 2px;
+  --s-4: 4px;
+  --s-6: 6px;
+  --s-8: 8px;
+  --s-12: 12px;
+  --s-16: 16px;
+  --s-24: 24px;
+
+  /* ---- Layout -------------------------------------------------------- */
+  --page-max: 1440px;
+  --gutter: 24px;
+  --content: min(100% - (var(--gutter) * 2), 1392px);
+  /* The 32 that section heads sit in from the page gutter, which puts them on
+     the card titles. Desktop - 17 hangs the home page's Claim / No-ads rows on
+     it too — 24 + 32 = 56 at 1440 — so it is shared rather than restated per
+     component; it shrinks exactly as the heads do. */
+  --head-inset: min(32px, 2.3vw);
+  --card-gap: 24px;
+  /* Desktop - 11's vertical rhythm falls into four bands:
+     30–40, 80–96, 144, 196–209. Each clamp's top end is that band's midpoint. */
+  --gap-sm: clamp(24px, 3vw, 40px);
+  --gap-md: clamp(40px, 6vw, 88px);
+  --gap-lg: clamp(56px, 10vw, 144px);
+  --gap-xl: clamp(72px, 14vw, 203px);
+
+  /* ---- Type ---------------------------------------------------------- */
+  --font-display: 'Geist Sans', system-ui, sans-serif;
+  /* Geist replaced Inter across the brand. Kept as its own name because it
+     still marks the body and interface text, but it is Geist; older frames
+     still set that text in Inter, and comments that cite "Inter" are
+     quoting them. */
+  --font-body: var(--font-display);
+  --font-ui: 'Manrope Variable', system-ui, sans-serif;
+  --font-serif: 'DM Serif Text', Georgia, serif;   /* italic only */
+
+  /* Figma sizes are the max of each clamp; the min is the mobile
+     inference, since no mobile frame was designed. */
+  --t-display: clamp(2.75rem, 1.30rem + 6.44vw, 6rem);    /*  44 → 96 */
+  --t-section: clamp(2rem, 1.648rem + 1.502vw, 3rem);     /*  32 → 48 */
+  --t-news: clamp(1.75rem, 1.47rem + 1.24vw, 2.5rem);     /*  28 → 40 */
+  --t-lead: clamp(1.125rem, 1.02rem + 0.47vw, 1.5rem);    /*  18 → 24 */
+  --t-body: clamp(1rem, 0.96rem + 0.19vw, 1.125rem);      /*  16 → 18 */
+  --t-nav: 1rem;
+
+  /* ---- Elevation ----------------------------------------------------- */
+  --shadow-nav: 0 2px 6px rgba(0, 0, 0, 0.08);
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.24);
+}
+
+/* The phone frame has its own rhythm, and the clamps above do not reach it: at
+   402 every one of them is sitting on its floor, and those floors were set
+   for the undrawn band between the two frames rather than for the phone.
+   iPhone 17 - 9 (521:17663) keeps 56 between sections and 80 before one
+   that carries a heading.
+   --gap-xl stays the 108 168:12844 drew either side of its standalone cards:
+   the developers app pads its pages with it. The home page's own 80 there is
+   set on its stack (index.astro).
+
+   Stated rather than folded into the clamps, because raising a floor moves
+   the desktop too: 3vw does not clear 48 until 1600. */
+@media (max-width: 700px) {
+  :root {
+    --gap-md: 56px;
+    --gap-lg: 80px;
+    --gap-xl: 108px;
+  }
+}

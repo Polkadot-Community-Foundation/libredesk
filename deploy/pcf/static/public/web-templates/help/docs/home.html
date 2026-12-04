@@ -1,0 +1,50 @@
+{{ define "docs-help-center" }}
+{{/* PCF: the home page as the developer site's front page (polkadot.com apps/developers/src/docs/landing/FrontPage.astro):
+     a heading, then every topic as a tile listing its first articles. The layout drops the sidebar here. */}}
+{{ template "docs-header" . }}
+
+<div class="hcd-hero pd-hero">
+    {{ $heroText := .Data.HelpCenter.HeaderText }}{{ if not $heroText }}{{ $heroText = .Data.HelpCenter.PageTitle }}{{ end }}
+    <h1>{{ $heroText }}</h1>
+    {{ if .Data.HelpCenter.TaglineHTML }}<p class="hcd-hero-tagline">{{ .Data.HelpCenter.TaglineHTML }}</p>{{ end }}
+</div>
+
+{{ if .Data.Tree }}
+<section class="pd-band" aria-labelledby="pd-topics-title">
+    <h2 class="hcd-section-label" id="pd-topics-title">{{ .L.Tc "globals.terms.collection" 2 }}</h2>
+    <ul class="pd-topics">
+        {{ range .Data.Tree }}
+        <li class="pd-topic">
+            <h3 class="pd-topic__title"><a class="pd-topic__home" href="{{ $.Data.HelpCenter.BasePath }}/collections/{{ .Slug }}">{{ .Name }}</a></h3>
+            {{ with .Description }}<p class="pd-topic__copy">{{ . }}</p>{{ end }}
+            {{ if .Articles }}
+            <ul class="pd-topic__list">
+                {{ range $i, $a := .Articles }}{{ if lt $i 3 }}<li><a href="{{ $.Data.HelpCenter.BasePath }}/articles/{{ $a.Slug }}">{{ $a.Title }}</a></li>{{ end }}{{ end }}
+            </ul>
+            {{ else if .Children }}
+            <ul class="pd-topic__list">
+                {{ range $i, $c := .Children }}{{ if lt $i 3 }}<li><a href="{{ $.Data.HelpCenter.BasePath }}/collections/{{ $c.Slug }}">{{ $c.Name }}</a></li>{{ end }}{{ end }}
+            </ul>
+            {{ end }}
+            <span class="pd-topic__cta" aria-hidden="true">{{ .ArticleCount }} {{ $.L.Tc "helpCenter.article" .ArticleCount }} <span class="pd-topic__arrow">&rarr;</span></span>
+        </li>
+        {{ end }}
+    </ul>
+</section>
+{{ else }}
+<p class="hcd-empty">{{ .L.T "helpCenter.noPublishedContent" }}</p>
+{{ end }}
+
+{{ if and .Data.Popular .Data.HelpCenter.Theme.Layout.ShowPopularArticles }}
+<section class="pd-band hcd-popular">
+    {{ with .Data.HelpCenter.Theme.Layout.PopularArticlesLabel }}<h2>{{ . }}</h2>{{ end }}
+    <ul>
+        {{ range .Data.Popular }}
+        <li><a href="{{ $.Data.HelpCenter.BasePath }}/articles/{{ .Slug }}"><span>{{ .Title }}</span>{{ template "hc-arrow-icon" }}</a></li>
+        {{ end }}
+    </ul>
+</section>
+{{ end }}
+
+{{ template "docs-footer" . }}
+{{ end }}

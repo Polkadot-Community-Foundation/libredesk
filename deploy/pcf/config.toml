@@ -1,0 +1,125 @@
+# /opt/pcf-libredesk/shared/config.toml on the PCF Tools box. Installed by scripts/pcf/remote_deploy.sh.
+# Same keys as config.sample.toml. Secrets are not here: they come from Parameter Store
+# (/pcf-tools/libredesk/env/LIBREDESK_*) through shared/.env and override these values.
+
+[app]
+log_level = "info"
+env = "prod"
+check_updates = false
+# Overridden by LIBREDESK_APP__ENCRYPTION_KEY.
+encryption_key = ""
+
+[app.server]
+# Localhost only; Caddy is the public side.
+address = "127.0.0.1:8440"
+socket = ""
+# Set by Caddy (header_up in libredesk.caddy); client copies are stripped there.
+client_ip_header = "X-Client-IP"
+disable_secure_cookies = false
+session_lifetime = "9h"
+read_timeout = "60s"
+write_timeout = "60s"
+# Keep in step with request_body max_size in libredesk.caddy.
+max_body_size = 52428800
+read_buffer_size = 65536
+keepalive_timeout = "10s"
+
+[auth]
+local_login_enabled = true
+
+[upload]
+provider = "fs"
+
+[upload.fs]
+upload_path = '/opt/pcf-libredesk/shared/uploads'
+expiry = "1h"
+
+[upload.s3]
+url = ""
+access_key = ""
+secret_key = ""
+region = "eu-central-1"
+bucket = ""
+bucket_path = ""
+expiry = "30m"
+
+[db]
+host = "127.0.0.1"
+port = 5432
+user = "libredesk"
+# Overridden by LIBREDESK_DB__PASSWORD.
+password = ""
+database = "libredesk"
+ssl_mode = "disable"
+# The box is shared and small.
+max_open = 10
+max_idle = 5
+max_lifetime = "300s"
+
+[redis]
+address = "127.0.0.1:6379"
+user = ""
+# Overridden by LIBREDESK_REDIS__PASSWORD.
+password = ""
+db = 0
+
+[message]
+outgoing_queue_workers = 10
+incoming_queue_workers = 10
+message_outgoing_scan_interval = "50ms"
+incoming_queue_size = 5000
+outgoing_queue_size = 5000
+
+[notification]
+concurrency = 2
+queue_size = 2000
+
+[automation]
+worker_count = 10
+time_trigger_lookback_days = 90
+
+[ai_agent]
+worker_count = 10
+queue_size = 1000
+max_steps = 6
+max_history_messages = 30
+
+[autoassigner]
+autoassign_interval = "5m"
+
+[webhook]
+workers = 5
+queue_size = 10000
+timeout = "15s"
+# v2.10+; without the key it defaults to 0 (no retries).
+max_retries = 3
+retry_backoff = "5s"
+
+[ssrf]
+# On: other tools listen on this box's localhost, and the metadata service is one hop away.
+enabled = true
+allowed_cidrs = []
+
+[conversation]
+unsnooze_interval = "5m"
+draft_retention_duration = "360h"
+continuity_scan_interval = "5m"
+
+[sla]
+evaluation_interval = "5m"
+
+[rate_limit.widget]
+enabled = true
+requests_per_minute = 100
+
+[rate_limit.auth]
+enabled = true
+requests_per_minute = 30
+
+[rate_limit.public]
+enabled = true
+requests_per_minute = 100
+
+[rate_limit.media]
+enabled = true
+requests_per_minute = 300

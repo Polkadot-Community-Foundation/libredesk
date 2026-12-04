@@ -1,0 +1,11 @@
+# /etc/systemd/system/libredesk.slice: installed by scripts/pcf/remote_deploy.sh.
+# One budget for Libredesk, its Postgres and its Redis. Past MemoryMax the kernel kills inside this
+# slice, never the other tools on the box; under load they get half the CPU and disk share of the rest.
+[Unit]
+Description=Libredesk with its Postgres and Redis
+
+[Slice]
+MemoryHigh=750M
+MemoryMax=900M
+CPUWeight=50
+IOWeight=50

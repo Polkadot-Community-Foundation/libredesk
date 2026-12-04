@@ -1,0 +1,624 @@
+/* The help centre in the developers.polkadot.com look.
+   Loaded by an @import in the help centre's custom CSS, so it comes after every built-in sheet.
+   upstream/ is synced from polkadot.com by scripts/pcf/sync_polkadot_ui.sh: never edit it here.
+   Dark is the developer site (tokens + its dark layer). Light is the public polkadot.com palette;
+   upstream has no light docs, so the light half of the mapping below is ours. */
+
+@import url("upstream/tokens.css?v=8ff3f3670084");
+@import url("upstream/dark.css?v=8ff3f3670084");
+
+/* Libredesk already serves Geist; the tokens ask for it as 'Geist Sans'. */
+@font-face {
+    font-family: 'Geist Sans';
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/static/public/static/fonts/Geist-Variable.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Geist Sans';
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('/static/public/static/fonts/Geist-Italic-Variable.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Geist Mono';
+    font-weight: 400;
+    font-display: swap;
+    src: url('fonts/geist-mono-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Geist Mono';
+    font-weight: 600;
+    font-display: swap;
+    src: url('fonts/geist-mono-latin-600-normal.woff2') format('woff2');
+}
+
+/* ---- Semantic layer: one name per role, per mode ---------------------- */
+:root {
+    --pd-font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --pd-bg: var(--paper);
+    --pd-ink: var(--ink);
+    --pd-muted: var(--ink-muted);
+    --pd-faint: var(--fg-secondary-inverted);
+    --pd-line: var(--stroke-secondary);
+    --pd-line-strong: var(--stroke-tertiary);
+    --pd-raised: var(--surface-nested-inverted);
+    --pd-raised-2: var(--card-paper);
+    /* The current sidebar item is the page colour inverted, as Starlight draws it. */
+    --pd-current-bg: var(--ink);
+    --pd-current-ink: var(--paper);
+    --pd-backdrop: hsla(225, 9%, 36%, .66);
+    /* Starlight's aside hues (light). */
+    --pd-blue: hsl(234, 90%, 60%);   --pd-blue-low: hsl(234, 88%, 90%);   --pd-blue-high: hsl(234, 80%, 30%);
+    --pd-green: hsl(101, 90%, 46%);  --pd-green-low: hsl(101, 85%, 90%);  --pd-green-high: hsl(101, 80%, 22%);
+    --pd-orange: hsl(41, 90%, 60%);  --pd-orange-low: hsl(41, 90%, 88%);  --pd-orange-high: hsl(41, 80%, 25%);
+    --pd-red: hsl(339, 90%, 60%);    --pd-red-low: hsl(339, 80%, 90%);    --pd-red-high: hsl(339, 80%, 30%);
+}
+:root.hc-dark {
+    --pd-faint: var(--fg-tertiary);
+    --pd-line: var(--stroke-divider);
+    --pd-raised: var(--surface-container);
+    --pd-raised-2: var(--surface-nested);
+    --pd-current-bg: var(--fg-primary);
+    --pd-current-ink: var(--surface-nested);
+    --pd-backdrop: hsla(223, 13%, 10%, .66);
+    --pd-blue: hsl(234, 100%, 60%);  --pd-blue-low: hsl(234, 54%, 20%);   --pd-blue-high: hsl(234, 100%, 87%);
+    --pd-green: hsl(101, 82%, 63%);  --pd-green-low: hsl(101, 39%, 22%);  --pd-green-high: hsl(101, 82%, 80%);
+    --pd-orange: hsl(41, 82%, 63%);  --pd-orange-low: hsl(41, 39%, 22%);  --pd-orange-high: hsl(41, 82%, 87%);
+    --pd-red: hsl(339, 82%, 63%);    --pd-red-low: hsl(339, 39%, 22%);    --pd-red-high: hsl(339, 82%, 87%);
+}
+
+/* ---- Libredesk's variables, pointed at the semantic layer ------------- */
+:root, :root.hc-dark {
+    --hc-accent: var(--pd-ink);
+    --hc-accent-ink: var(--pd-ink);
+    --hc-accent-fill: var(--pd-ink);
+    --hc-accent-tint: var(--pd-raised-2);
+    --hc-accent-tint-2: var(--pd-raised-2);
+    --hc-accent-line: var(--pd-line-strong);
+    --hc-ink: var(--pd-ink);
+    --hc-muted: var(--pd-muted);
+    --hc-faint: var(--pd-faint);
+    --hc-border: var(--pd-line);
+    --hc-bg: var(--pd-bg);
+    --hc-page: var(--pd-bg);
+    --hcd-sidebar-bg: var(--pd-raised);
+    --hcd-sidebar-w: 18.75rem;
+    --hcd-toc-w: 14rem;
+    --hcd-content-w: 52rem;
+    --hc-radius: .75rem;
+    --hc-radius-sm: .5rem;
+    --hc-shadow: none;
+    --hc-shadow-lift: 0 0 0 1px var(--pd-line), 0 12px 32px rgba(0, 0, 0, .18);
+    --hc-footer-bg: var(--footer-surface);
+    --hc-footer-text: var(--footer-ink-muted);
+}
+:root.hc-dark { --hc-shadow-lift: 0 0 0 1px var(--pd-line), 0 12px 32px rgba(0, 0, 0, .5); }
+
+/* ---- Page -------------------------------------------------------------- */
+body.hcd {
+    font-family: var(--font-body);
+    line-height: 1.75;
+    background: var(--pd-bg);
+    color: var(--pd-ink);
+}
+/* The developer site's silver wash, top right, in place of Libredesk's glow and grid. */
+body.hcd::before {
+    background: url('upstream/head-wash.webp?v=8ff3f3670084') no-repeat right top / min(48.472%, 698px) auto;
+    opacity: .16;
+    filter: grayscale(1);
+}
+body.hcd::after { content: none; }
+/* rc.3 dims Libredesk's own glow differently in dark; the wash keeps one strength. */
+:root.hc-dark body.hcd::before { opacity: .16; }
+@media (max-width: 700px) {
+    body.hcd::before { background-image: url('upstream/head-wash-phone.webp?v=8ff3f3670084'); background-size: 100% auto; }
+}
+a { color: var(--pd-ink); }
+::selection { background: var(--pd-raised-2); }
+:focus-visible { outline-color: var(--pd-ink); }
+
+/* ---- Sidebar (Starlight's, on the tokens) ------------------------------ */
+.hcd-sidebar {
+    padding: 1rem 1rem 2rem;
+    border-inline-end-color: var(--pd-line);
+    scrollbar-color: var(--pd-raised-2) transparent;
+}
+.hcd-sidebar:hover { scrollbar-color: var(--pd-line) transparent; }
+.hcd-nav-icon { display: none; }
+.hcd-nav-root { margin: 0 0 .5rem; }
+.hcd-nav-summary, .hcd-nav-summary:hover { background: none; }
+.hcd-nav-summary:has(> .hcd-nav-head[aria-current="page"]) { background: none; }
+.hcd-nav-head {
+    padding: .3em .5rem;
+    border-radius: .25rem;
+    font-size: 1rem; font-weight: 600; letter-spacing: 0; line-height: 1.4;
+    color: var(--pd-ink);
+}
+.hcd-nav-head:hover, .hcd-nav-summary:hover .hcd-nav-head { color: var(--pd-ink); }
+.hcd-nav-head[aria-current="page"] { background: var(--pd-current-bg); color: var(--pd-current-ink); }
+.hcd-nav-toggle, .hcd-nav-toggle:hover { background: none; }
+.hcd-nav-caret, .hcd-nav-toggle:hover .hcd-nav-caret { color: var(--pd-ink); transition: transform .2s ease-in-out; }
+.hcd-nav-list { margin: .25rem 0 .25rem; }
+.hcd-nav-list li + li { margin-top: .125rem; }
+.hcd-nav-list a {
+    margin-inline-start: 0;
+    padding: .3em .5rem;
+    padding-inline-start: .75rem;
+    border: 0;
+    border-radius: .25rem;
+    font-size: .875rem; line-height: 1.4;
+    color: var(--pd-ink);
+}
+.hcd-nav-list a:hover { color: var(--pd-ink); }
+.hcd-nav-list a[aria-current="page"] {
+    padding-inline-start: .75rem;
+    border: 0;
+    border-radius: .25rem;
+    background: var(--pd-current-bg);
+    color: var(--pd-current-ink);
+    font-weight: 600;
+}
+.hcd-nav-group .hcd-nav-group { margin-inline-start: 0; padding-inline-start: .75rem; border: 0; }
+.hcd-nav-group .hcd-nav-group .hcd-nav-head { font-size: .875rem; font-weight: 600; }
+
+/* ---- Content columns --------------------------------------------------- */
+main#hc-main { padding: 1.5rem var(--gutter) 4rem; }
+.hcd-breadcrumb { font-size: .875rem; color: var(--pd-muted); }
+.hcd-breadcrumb a { color: var(--pd-muted); }
+.hcd-breadcrumb a:hover { color: var(--pd-ink); }
+.hcd-breadcrumb .hcd-crumb-current { color: var(--pd-ink); }
+
+/* Titles: Starlight's h1, 35px, 42px from 50em. */
+.hcd-hero h1, .hcd-collection-head h1, .hcd-page-title, .hcd-article h1, .hcd-notfound h1 {
+    font-size: 2.1875rem; font-weight: 600; letter-spacing: 0; line-height: 1.2;
+    color: var(--pd-ink);
+}
+@media (min-width: 50em) {
+    .hcd-hero h1, .hcd-collection-head h1, .hcd-page-title, .hcd-article h1, .hcd-notfound h1 { font-size: 2.625rem; }
+}
+.hcd-article h1 { margin-top: 1rem; }
+.hcd-lead, .hcd-hero-tagline { color: var(--pd-muted); font-size: 1.125rem; }
+.hcd-meta { color: var(--pd-muted); border-bottom-color: var(--pd-line); }
+.hcd-author { color: var(--pd-ink); }
+
+.hcd-section-label, .hcd-popular h2, .hcd-related h2, .hcd-collection-block > h2 {
+    font-weight: 600; letter-spacing: 0; line-height: 1.2;
+}
+.hcd-section-label { font-size: 1.5rem; }
+.hcd-popular li + li, .hcd-article-rows li + li, .hcd-folder-rows li + li,
+.hcd-article-rows + .hcd-folder-rows, .hcd-collection-block, .hcd-results li + li { border-top-color: var(--pd-line); }
+.hcd-popular a:hover, .hcd-article-rows a:hover .hcd-row-title, .hcd-folder-rows a:hover .hcd-row-title,
+.hcd-collection-block > h2 a:hover, .hcd-results a:hover { color: var(--pd-ink); text-decoration: underline; text-underline-offset: .2em; }
+.hcd-row-title { font-weight: 500; }
+.hcd-article-rows .hc-doc, .hcd-folder-icon svg, .hcd-block-icon svg { color: var(--pd-muted); }
+
+/* ---- Article body (Starlight's markdown rules) ------------------------- */
+.hc-prose { font-size: 1rem; line-height: 1.75; color: var(--pd-ink); }
+.hc-prose :is(p, ul, ol, table, pre, blockquote, details, .hc-callout) { margin: 0; }
+.hc-prose > * + * { margin-top: 1rem; }
+.hc-prose > :not(h1, h2, h3, h4, h5) + :is(h1, h2, h3, h4, h5) { margin-top: 1.5em; }
+.hc-prose :is(h1, h2, h3, h4, h5) {
+    margin-bottom: 0; color: var(--pd-ink);
+    font-weight: 600; letter-spacing: 0; line-height: 1.2;
+}
+.hc-prose :is(h1, h2) { font-size: 1.8125rem; }
+.hc-prose h3 { font-size: 1.5rem; }
+.hc-prose h4 { font-size: 1.25rem; }
+.hc-prose h5 { font-size: 1.125rem; }
+@media (min-width: 50em) {
+    .hc-prose :is(h1, h2) { font-size: 2.1875rem; }
+    .hc-prose h3 { font-size: 1.8125rem; }
+    .hc-prose h4 { font-size: 1.5rem; }
+}
+.hc-prose li + li { margin-top: .25rem; }
+.hc-prose li { margin-block: 0; }
+.hc-prose li > :is(ul, ol) { margin-top: .25rem; }
+.hc-prose a { color: var(--pd-ink); text-decoration: underline; text-underline-offset: auto; }
+.hc-prose a:hover { color: var(--pd-ink); }
+.hc-prose img { border-color: var(--pd-line); border-radius: var(--r-md); }
+.hc-prose code {
+    font-family: var(--pd-font-mono);
+    font-size: .8125rem;
+    margin-block: -.125rem;
+    padding: .125rem .375rem;
+    border-radius: 0;
+    background: var(--pd-raised-2);
+}
+:root.hc-dark .hc-prose code { background: var(--pd-line); }
+.hc-prose pre {
+    padding: .75rem 1rem;
+    border: 1px solid var(--pd-line);
+    border-radius: 0;
+    background: var(--pd-raised);
+    color: var(--pd-ink);
+    font-size: .875rem;
+    tab-size: 2;
+}
+.hc-prose pre code { font-size: inherit; background: none; padding: 0; margin: 0; }
+.hc-prose blockquote {
+    padding: 0 0 0 1rem;
+    border-left: 1px solid var(--pd-line);
+    border-radius: 0;
+    background: none;
+    color: var(--pd-ink);
+}
+.hc-prose table { display: block; overflow: auto; border-spacing: 0; font-size: 1rem; }
+.hc-prose :is(th, td) {
+    border: 0; border-bottom: 1px solid var(--pd-line);
+    padding: .5rem 1rem; vertical-align: baseline; text-align: start;
+}
+.hc-prose :is(th, td):first-child { padding-inline-start: 0; }
+.hc-prose :is(th, td):last-child { padding-inline-end: 0; }
+.hc-prose th { background: none; font-weight: 600; color: var(--pd-ink); }
+.hc-prose hr { border-top-color: var(--pd-line); }
+
+/* Code colours: Expressive Code's default themes, github-light and github-dark. */
+.hc-prose pre .hljs-comment, .hc-prose pre .hljs-quote { color: #6e7781; }
+.hc-prose pre :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section, .hljs-doctag, .hljs-name, .hljs-deletion) { color: #cf222e; }
+.hc-prose pre :is(.hljs-string, .hljs-regexp, .hljs-addition) { color: #0a3069; }
+.hc-prose pre :is(.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-attr, .hljs-attribute, .hljs-meta) { color: #0550ae; }
+.hc-prose pre :is(.hljs-title, .hljs-built_in, .hljs-type, .hljs-class .hljs-title) { color: #8250df; }
+.hc-prose pre :is(.hljs-variable, .hljs-template-variable, .hljs-params) { color: #953800; }
+:root.hc-dark .hc-prose pre .hljs-comment, :root.hc-dark .hc-prose pre .hljs-quote { color: #8b949e; }
+:root.hc-dark .hc-prose pre :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-section, .hljs-doctag, .hljs-name, .hljs-deletion) { color: #ff7b72; }
+:root.hc-dark .hc-prose pre :is(.hljs-string, .hljs-regexp, .hljs-addition) { color: #a5d6ff; }
+:root.hc-dark .hc-prose pre :is(.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-attr, .hljs-attribute, .hljs-meta) { color: #79c0ff; }
+:root.hc-dark .hc-prose pre :is(.hljs-title, .hljs-built_in, .hljs-type, .hljs-class .hljs-title) { color: #d2a8ff; }
+:root.hc-dark .hc-prose pre :is(.hljs-variable, .hljs-template-variable, .hljs-params) { color: #ffa657; }
+.hc-prose pre .hc-copy {
+    color: var(--pd-muted); background: var(--pd-bg);
+    border-color: var(--pd-line); border-radius: .25rem;
+}
+
+/* Callouts as Starlight asides: note, tip (success), caution, danger. */
+.hc-callout {
+    padding: 1rem 1rem 1rem 3rem;
+    border-radius: 0;
+    border-inline-start: .25rem solid var(--pd-c);
+    background: var(--pd-c-low);
+    color: var(--pd-ink);
+    font-size: 1rem;
+}
+.hc-callout::before { left: 1rem; top: 1.15rem; background: var(--pd-c); color: var(--pd-c-low); }
+.hc-callout a { color: var(--pd-c-high); }
+.hc-callout-info    { --pd-c: var(--pd-blue);   --pd-c-low: var(--pd-blue-low);   --pd-c-high: var(--pd-blue-high); }
+.hc-callout-success { --pd-c: var(--pd-green);  --pd-c-low: var(--pd-green-low);  --pd-c-high: var(--pd-green-high); }
+.hc-callout-warning { --pd-c: var(--pd-orange); --pd-c-low: var(--pd-orange-low); --pd-c-high: var(--pd-orange-high); }
+.hc-callout-danger  { --pd-c: var(--pd-red);    --pd-c-low: var(--pd-red-low);    --pd-c-high: var(--pd-red-high); }
+:root.hc-dark :is(.hc-callout-info, .hc-callout-success, .hc-callout-warning, .hc-callout-danger) { background: var(--pd-c-low); }
+
+details.hc-details { border-color: var(--pd-line); border-radius: var(--r-sm); background: var(--pd-raised); }
+
+a.hc-button, a.hc-button:hover {
+    padding: .625rem 1.25rem;
+    border-radius: var(--r-pill);
+    background: var(--pd-ink);
+    color: var(--pd-bg);
+    font-weight: 500;
+}
+
+/* ---- On this page ------------------------------------------------------ */
+.hc-toc { background: var(--pd-raised); border-color: var(--pd-line); border-radius: var(--r-sm); }
+.hc-toc .hc-toc-title {
+    font-size: 1.125rem; font-weight: 600; letter-spacing: 0; text-transform: none;
+    color: var(--pd-ink);
+}
+.hc-toc a { color: var(--pd-muted); font-size: .875rem; line-height: 1.25; }
+.hc-toc a:hover { color: var(--pd-ink); }
+.hc-toc li.hc-toc-h3 { padding-inline-start: 1rem; }
+.hc-toc li.hc-toc-h4 { padding-inline-start: 2rem; }
+@media (min-width: 1100px) {
+    .hcd-article-body > .hc-toc { border-inline-start: 0; padding-inline-start: 0; }
+    .hc-toc a { padding: .25rem .5rem; }
+    .hc-toc a.hc-toc-active { color: var(--pd-ink); font-weight: 400; }
+}
+
+/* ---- Cards (the wiki's cards) ------------------------------------------ */
+.hc-collection {
+    padding: 1.5rem;
+    border-color: var(--pd-line);
+    border-radius: var(--r-news);
+    background: var(--pd-raised);
+}
+a.hc-collection-card:hover, .hc-collection:hover { border-color: var(--pd-line-strong); background: var(--pd-raised); }
+.hc-collection-card h2, .hc-collection-card h3 { font-size: 1.25rem; font-weight: 500; letter-spacing: 0; color: var(--pd-ink); }
+.hc-collection-card .hc-desc { font-size: .875rem; color: var(--pd-muted); }
+.hc-collection-icon svg { color: var(--pd-ink); }
+.hc-collection-icon.hc-icon-tile { border-color: var(--pd-line); border-radius: var(--r-sm); background: var(--pd-raised-2); }
+
+/* ---- Was this helpful / back / empty ----------------------------------- */
+.hc-helpful { padding: 1rem 1.25rem; background: var(--pd-raised); border: 1px solid var(--pd-line); border-radius: var(--r-sm); }
+.hc-helpful .hc-helpful-q { font-weight: 600; }
+.hc-helpful button, .hcd-back, .tests-block__link {
+    border: 1px solid var(--pd-line); border-radius: var(--r-pill);
+    background: none; color: var(--pd-ink); font-weight: 500;
+}
+.hc-helpful button:hover, .hcd-back:hover { background: var(--pd-raised-2); border-color: var(--pd-line); }
+.hcd-empty { border-color: var(--pd-line); border-radius: var(--r-sm); }
+
+/* ---- Search: trigger, modal, results (Starlight's Pagefind dialog) ----- */
+.hcd-search-btn, .hcd-hero-search, .hcd-notfound-search, .hcd-page-search input {
+    background: var(--pd-bg);
+    border: 1px solid var(--pd-line);
+    border-radius: .5rem;
+    box-shadow: none;
+    color: var(--pd-muted);
+    font-size: .875rem;
+}
+.hcd-search-btn { height: 2.5rem; width: min(22rem, 34vw); }
+.hcd-search-btn:hover, .hcd-hero-search:hover, .hcd-notfound-search:hover {
+    border-color: var(--pd-ink); box-shadow: none; color: var(--pd-ink);
+}
+.hcd-kbd { background: var(--pd-raised-2); border: 0; border-radius: .25rem; color: var(--pd-muted); font-family: inherit; }
+.hcd-search-backdrop { background: var(--pd-backdrop); backdrop-filter: blur(.25rem); -webkit-backdrop-filter: blur(.25rem); }
+.hcd-search-panel {
+    margin-top: 4rem;
+    width: min(40rem, 90vw);
+    background: var(--pd-raised-2);
+    border-color: var(--pd-line);
+    border-radius: .5rem;
+}
+.hcd-search-panel .hc-search input { color: var(--pd-ink); border-bottom-color: var(--pd-line); }
+.hcd-search-panel .hc-typeahead { padding: .5rem; }
+.hc-typeahead a {
+    margin-top: .5rem; padding: .75rem 1rem;
+    border: 0; border-radius: .25rem;
+    background: var(--pd-bg); color: var(--pd-ink);
+}
+.hc-typeahead a:first-child { margin-top: 0; }
+.hc-typeahead a:hover, .hc-typeahead a:focus, .hc-typeahead a[aria-selected="true"] {
+    background: var(--pd-bg); color: var(--pd-ink); outline: 1px solid var(--pd-ink);
+}
+.hcd-search-hints { background: var(--pd-raised-2); border-top-color: var(--pd-line); }
+
+/* ---- Small controls ---------------------------------------------------- */
+.hc-lang-btn, .hc-theme-btn, .hcd-sidebar-toggle {
+    background: none; border-color: var(--pd-line); border-radius: var(--r-pill); color: var(--pd-ink);
+}
+.hc-lang-btn:hover, .hc-theme-btn:hover { border-color: var(--pd-ink); color: var(--pd-ink); }
+.hc-lang-menu { background: var(--pd-raised); border-color: var(--pd-line); border-radius: var(--r-md); }
+.hc-lang-menu a:hover, .hc-lang-menu a.hc-lang-active { background: var(--pd-raised-2); color: var(--pd-ink); }
+.hc-announcement { background: var(--sheet); color: var(--sheet-ink); }
+
+/* ---- Header (DocsHeader.astro) ----------------------------------------- */
+.pd-header-sentinel {
+    position: absolute; top: 0; left: 0;
+    width: 1px; height: 16px;
+    visibility: hidden; pointer-events: none;
+}
+/* Above 700 the header is in the flow and scrolls away, so the sidebar sticks to the very top. */
+:root { --hcd-topbar-h: 0px; }
+.hcd-topbar.pd-header {
+    position: relative; z-index: 50;
+    padding-block: 24px 0;
+    background: none;
+    backdrop-filter: none; -webkit-backdrop-filter: none;
+    border: 0;
+}
+.pd-header .pd-header__bar {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: var(--s-24);
+    width: var(--content); max-width: var(--page-max); height: auto;
+    margin-inline: auto; padding: 0;
+}
+.pd-header__logo { justify-self: start; }
+.pd-header__logo img { width: 164px; max-width: none; max-height: none; height: auto; }
+.pd-header__logo .hcd-brand-name { font-size: 1.25rem; font-weight: 600; }
+.pd-nav {
+    display: flex; align-items: center; gap: var(--s-24);
+    padding: var(--s-12) var(--s-24);
+    background: var(--chrome);
+    border-radius: var(--r-nav);
+    box-shadow: var(--shadow-nav);
+    font-size: var(--t-nav); line-height: 1.5;
+    overflow: visible;
+}
+.hcd-topnav.pd-nav a { color: var(--ink-muted); font-size: inherit; font-weight: 400; }
+.hcd-topnav.pd-nav a:hover { color: var(--ink); text-decoration: none; }
+.hcd-topnav.pd-nav a.is-current { color: var(--ink); font-weight: 500; }
+.pd-header__end { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: var(--s-12); }
+.pd-header .hcd-search-btn { justify-self: auto; }
+.pd-header .hc-nav-actions { gap: var(--s-12); }
+.pd-header .hc-theme-btn, .pd-header .hc-lang-btn { height: 2.5rem; min-width: 2.5rem; }
+
+/* The menu disc: in Libredesk it opens the sidebar drawer. */
+.hcd-sidebar-toggle.pd-menu {
+    position: relative; flex-shrink: 0;
+    place-items: center;
+    width: 48px; height: 48px; min-width: 0; min-height: 0;
+    padding: 0; margin: 0;
+    background: var(--chrome);
+    border: 0; border-radius: var(--r-full);
+    box-shadow: var(--shadow-nav);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+.pd-menu::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
+.pd-menu__bars, .pd-menu__bars::before, .pd-menu__bars::after {
+    content: ''; display: block;
+    width: 18px; height: 2px; border-radius: 2px;
+    background: var(--chrome-mark);
+}
+.pd-menu__bars { position: relative; }
+.pd-menu__bars::before { position: absolute; top: -6px; }
+.pd-menu__bars::after { position: absolute; top: 6px; }
+@media (max-width: 1023px) {
+    .hcd-sidebar-toggle.pd-menu { display: grid; }
+    .hcd-topnav.pd-nav { display: flex; }
+}
+@media (max-width: 900px) {
+    .hcd-topbar.pd-header { padding-block: 20px 0; }
+    .hcd-topnav.pd-nav { display: none; }
+    .pd-header__logo img { width: 132px; }
+}
+@media (max-width: 700px) {
+    :root { --hcd-topbar-h: 80px; }
+    html { scroll-padding-top: 80px; }
+    .hcd-topbar.pd-header {
+        position: sticky; top: 0;
+        padding-block: 16px 0;
+        pointer-events: none;
+    }
+    .pd-header .pd-header__bar {
+        position: relative;
+        width: calc(100% - 32px);
+        padding: 8px 16px;
+        gap: .75rem;
+        background: var(--chrome-sheer);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border-radius: var(--r-pill);
+        box-shadow: var(--chrome-lift);
+        pointer-events: auto;
+    }
+    .pd-header .pd-header__bar::after {
+        content: ''; position: absolute; inset: 0; z-index: -1;
+        border-radius: inherit;
+        box-shadow: inset 0 1px 0 var(--chrome-rim-top), inset 0 0 0 1px var(--chrome-rim);
+        opacity: 0; transition: opacity 200ms ease-out;
+        pointer-events: none;
+    }
+    .pd-header[data-scrolled] .pd-header__bar::after { opacity: 1; }
+    .pd-header__logo img { width: 114px; }
+    .pd-header__end { gap: var(--s-8); }
+    .pd-header .hcd-search-btn { width: 2.5rem; min-width: 0; min-height: 0; padding: 0; justify-content: center; border-radius: var(--r-full); }
+    .pd-header .hc-theme-btn, .pd-header .hc-lang-btn { min-width: 2.5rem; min-height: 0; }
+    .hcd-sidebar-toggle.pd-menu { width: 32px; height: 32px; background: var(--chrome-mark); box-shadow: none; }
+    .pd-menu::after { inset: -8px; }
+    .pd-menu__bars, .pd-menu__bars::before, .pd-menu__bars::after { width: 14px; background: var(--chrome-mark-inverse); }
+    .pd-menu__bars::before { top: -5px; }
+    .pd-menu__bars::after { top: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pd-header .pd-header__bar::after { transition: none; }
+}
+/* The sidebar and On-this-page rail stick to the top of the viewport once the header has gone. */
+@media (min-width: 701px) {
+    .hcd-sidebar { top: 0; height: 100dvh; }
+    .hcd-article-body > .hc-toc { top: 1.5rem; max-height: calc(100vh - 3rem); }
+}
+
+/* ---- Footer (SiteFooter.astro) ----------------------------------------- */
+.pd-footer {
+    --stamp-inset: clamp(8px, 1.1vw, 32px);
+    --stamp-top: calc((100vw - 2 * var(--stamp-inset)) * 0.2185 + 1.5 * var(--stamp-inset));
+    --stamp-glow: var(--footer-stamp-glow);
+    --stamp-glow-size: 90vw 34vw;
+    --stamp-glow-at: 82%;
+    background-color: var(--footer-surface);
+    background-image:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .14 -.04'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E"),
+        radial-gradient(var(--stamp-glow-size) at var(--stamp-glow-at) calc(100% - var(--stamp-top)),
+            var(--stamp-glow), color-mix(in srgb, var(--stamp-glow) 32%, transparent) 55%, transparent);
+    background-repeat: repeat, no-repeat;
+    color: var(--footer-ink);
+}
+:root.hc-dark .pd-footer { border-top: 1px solid var(--stroke-divider); }
+.pd-footer p, .pd-footer ul { margin: 0; padding: 0; list-style: none; }
+.pd-footer a { color: inherit; text-decoration: none; }
+.pd-footer a:hover { text-decoration: none; opacity: .8; }
+.pd-footer__inner {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-24);
+    max-width: var(--page-max); margin-inline: auto;
+    padding: 40px 56px;
+    font-size: var(--t-nav); line-height: 1.2;
+}
+.pd-footer__brand {
+    display: flex; flex-direction: column; justify-content: space-between;
+    align-self: stretch; min-height: 219px;
+}
+.pd-footer__brand img { width: 157px; height: auto; display: block; }
+.pd-footer__copy, .pd-footer__heading { font-weight: 500; color: var(--footer-ink-muted); }
+.pd-footer__columns { display: flex; gap: 48px; padding-top: 10px; }
+.pd-footer__column { min-width: 84px; }
+.pd-footer__column ul { display: grid; gap: var(--s-12); margin-top: var(--s-16); }
+.pd-footer__column a { font-weight: 500; }
+.pd-footer__stamp { padding: 24px var(--stamp-inset) calc(var(--stamp-inset) * 1.5); }
+.pd-footer__stamp svg { display: block; width: 100%; height: auto; overflow: visible; }
+.pd-stamp-letters { filter: url(#pd-stamp-press); }
+.pd-stamp-light { flood-color: var(--footer-stamp-light); }
+.pd-stamp-shade { flood-color: var(--footer-stamp-shade); }
+@media (max-width: 1100px) {
+    .pd-stamp-letters { filter: url(#pd-stamp-press-md); }
+}
+@media (max-width: 900px) {
+    .pd-footer__inner { flex-direction: column; gap: 32px; padding: 32px var(--gutter); }
+    .pd-footer__stamp { padding-top: 8px; }
+    .pd-footer__brand { min-height: 0; gap: var(--s-16); }
+    .pd-footer__columns { flex-wrap: wrap; gap: 32px; padding-top: 0; }
+}
+@media (max-width: 700px) {
+    .pd-footer__inner { flex-direction: column-reverse; gap: 88px; padding: 40px 32px 32px; }
+    .pd-footer__column a { font-size: 1.125rem; }
+    .pd-footer__brand img { width: 123px; }
+    .pd-footer__brand { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--s-16); align-self: stretch; }
+    .pd-footer__columns { display: grid; grid-template-columns: max-content 1fr; gap: 32px 72px; align-self: stretch; }
+    .pd-footer__column ul { gap: 18px; }
+    .pd-footer__column:first-child { grid-row: span 2; }
+    .pd-stamp-letters { filter: url(#pd-stamp-press-sm); }
+    .pd-footer { --stamp-glow: var(--footer-stamp-glow-sm); --stamp-glow-size: 110vw 48vw; --stamp-glow-at: 70%; }
+}
+
+/* ---- Landing: the home page (developers' landing/landing.css) ---------- */
+/* No sidebar: the page takes the header's width and lines up under the logo. */
+.hcd-shell.pd-landing { display: block; width: var(--content); max-width: var(--page-max); margin-inline: auto; }
+.pd-landing main#hc-main { padding: 0 0 var(--gap-lg); }
+.pd-landing main#hc-main > * { max-width: none; }
+.pd-hero { padding: clamp(40px, -3.4px + 7.528vw, 104px) 0 0; margin: 0; border-bottom: 0; }
+.pd-hero h1 { max-width: 20ch; margin: 0; font-size: var(--t-section); font-weight: 500; letter-spacing: -.01em; line-height: 1.1; }
+.pd-hero .hcd-hero-tagline { max-width: 46ch; margin: var(--s-24) 0 0; font-size: var(--t-body); }
+.pd-hero .hcd-hero-search { max-width: 36rem; height: 3.25rem; margin-top: var(--gap-sm); font-size: 1rem; }
+
+.pd-band { margin-top: var(--gap-lg); }
+.pd-band > h2 { margin: 0 0 var(--gap-sm); }
+
+.pd-topics {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--card-gap);
+    margin: 0; padding: 0; list-style: none;
+}
+/* A tile steps up from the page: one surface lighter, with a hairline. The title's link covers it;
+   the article links sit above that. */
+.pd-topic {
+    position: relative; display: flex; flex-direction: column; gap: var(--s-12);
+    padding: var(--gap-sm);
+    background: var(--pd-raised); border: 1px solid var(--pd-line); border-radius: var(--r-news);
+    font-family: var(--font-display);
+}
+.pd-topic:has(.pd-topic__home:hover) { border-color: var(--pd-line-strong); }
+.pd-topic:has(.pd-topic__home:focus-visible) { outline: 2px solid var(--pd-ink); outline-offset: 4px; }
+.pd-topic a { color: inherit; text-decoration: none; }
+.pd-topic__title { margin: 0; font-size: 1.5rem; font-weight: 500; line-height: 1.1; letter-spacing: -.01em; }
+.pd-topic__home::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.pd-topic__home:focus-visible { outline: none; }
+.pd-topic__copy { margin: 0; color: var(--pd-muted); font-size: 1rem; line-height: 1.4; }
+.pd-topic__list { position: relative; z-index: 1; margin: var(--s-8) 0 0; padding: 0; list-style: none; }
+.pd-topic__list a {
+    display: block; padding-block: var(--s-12);
+    border-top: 1px solid var(--pd-line);
+    font-size: .9375rem; font-weight: 500; line-height: 1.35;
+}
+.pd-topic__list a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.pd-topic__cta { margin-top: auto; padding-top: var(--s-8); color: var(--pd-muted); font-size: .9375rem; }
+.pd-topic__arrow { display: inline-block; color: var(--pd-ink); transition: transform .4s cubic-bezier(.16, 1, .3, 1); }
+.pd-topic:has(.pd-topic__home:hover) .pd-topic__arrow { transform: translateX(4px); }
+[dir="rtl"] .pd-topic__arrow { transform: scaleX(-1); }
+[dir="rtl"] .pd-topic:has(.pd-topic__home:hover) .pd-topic__arrow { transform: scaleX(-1) translateX(4px); }
+
+.pd-landing .hcd-popular { max-width: 52rem; }
+
+@media (max-width: 900px) {
+    .pd-topics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+    .pd-topics { grid-template-columns: minmax(0, 1fr); }
+    .pd-hero .hcd-hero-search { height: 3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pd-topic__arrow { transition: none; }
+}
+
+/* ---- Page frame: the developer site's 1440 content box ----------------- */
+@media (min-width: 1024px) {
+    .hcd-shell { width: var(--content); max-width: var(--page-max); }
+}
