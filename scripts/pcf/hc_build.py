@@ -150,6 +150,19 @@ def main(src, dst):
             "name": cfm["name"], "slug": cfm.get("slug", d), "description": cfm.get("description", ""),
             "icon": cfm.get("icon_suggestion", ""), "sort_order": int(cfm.get("sort_order", 0)), "articles": arts,
         })
+    # The help centre templates and desk_setup.py's canned replies link articles by file slug (the live slug).
+    known = {a["file_slug"] for c in collections for a in c["articles"]}
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../..")
+    sources = [os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(root, "deploy/pcf/static/public/web-templates/help"))
+               for f in fs if f.endswith(".html")]
+    broken = []
+    for path in sources + [os.path.join(root, "scripts/pcf/desk_setup.py")]:
+        text = open(path).read()
+        for t in re.findall(r'/articles/([a-z0-9_-]+)', text) + re.findall(r'\bart\("([^"]+)"', text):
+            if t not in known:
+                broken.append("%s -> %s" % (os.path.relpath(path, root), t))
+    if broken:
+        raise SystemExit("links to articles that don't exist:\n  " + "\n  ".join(sorted(set(broken))))
     # hc_import.py resolves md: links only after creating every article, so a dangling one must stop us here.
     slugs = {a["file_slug"] for c in collections for a in c["articles"]}
     dangling = sorted({"%s -> %s" % (a["file_slug"], t) for c in collections for a in c["articles"]

@@ -4,9 +4,10 @@
 #   help-centre  the public help centre
 #   app          Libredesk itself, through the public CSAT page (skips the portal)
 #   portal       the agent-app address through the portal: a 302 to the login page is healthy, a 5xx isn't
-# Safe to re-run: existing checks (found by their Name tag) and subscriptions are reused.
+# Safe to re-run: existing checks (found by their caller reference, libredesk-<name>-<time>) and subscriptions are reused.
 # Usage: AWS_PROFILE=pcf-prod scripts/pcf/setup_monitoring.sh alerts@example.org
 set -euo pipefail
+shopt -s inherit_errexit   # failures inside $(...) stop the script too
 EMAIL="${1:?usage: setup_monitoring.sh <alert email>}"
 export AWS_PAGER=""
 # Route 53 only searches the first 5120 bytes of the body, so match text near the top of each page.
@@ -19,7 +20,7 @@ mk() {
   else
     cfg="{\"Type\":\"HTTPS\",\"FullyQualifiedDomainName\":\"$2\",\"Port\":443,\"ResourcePath\":\"$3\",\"RequestInterval\":30,\"FailureThreshold\":3,\"EnableSNI\":true}"
   fi
-  id="$(existing "$name")"
+  id="$(existing "$name")" || { echo "health check lookup failed" >&2; exit 1; }
   if [ -n "$id" ]; then
     aws route53 update-health-check --health-check-id "$id" --fully-qualified-domain-name "$2" --resource-path "$3" \
       ${4:+--search-string "$4"} >/dev/null
@@ -32,14 +33,13 @@ mk() {
   echo "$id"
 }
 
-# existing <name>: the id of the health check tagged Name=<name>, if any.
+# existing <name>: the id of the health check mk created for <name>, if any. Fails if the lookup fails,
+# so a broken lookup never creates duplicates.
 existing() {
-  local ids
-  ids="$(aws route53 list-health-checks --query 'HealthChecks[].Id' --output text)"
-  [ -n "$ids" ] || return 0
-  # shellcheck disable=SC2086
-  aws route53 list-tags-for-resources --resource-type healthcheck --resource-ids $ids \
-    --query "ResourceTagSets[?Tags[?Key=='Name' && Value=='$1']].ResourceId | [0]" --output text | grep -v '^None$' || true
+  local id
+  id="$(aws route53 list-health-checks \
+    --query "HealthChecks[?starts_with(CallerReference, '$1-')].Id | [0]" --output text)" || return 1
+  [ "$id" = None ] || echo "$id"
 }
 
 HC_HELP="$(mk help-centre help.polkadot.com /en "Polkadot Help Centre")"

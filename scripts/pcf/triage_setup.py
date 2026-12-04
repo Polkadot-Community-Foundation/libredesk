@@ -144,6 +144,9 @@ def main():
             call("POST", "/api/v1/tags", {"name": t})
 
     # New-email rules. Weights: the general rule (assign Support + auto-ack) runs first, routing rules after it.
+    general = by_name(call("GET", "/api/v1/automations/rules?type=new_conversation"), "New email: assign to Support and acknowledge")
+    if not general:
+        raise SystemExit("no 'New email: assign to Support and acknowledge' rule: run desk_setup.py with INBOX_ID first")
     ids = {}
     ids["urgent"] = upsert_rule("Urgent: scams, theft, compromised accounts", "new_conversation",
                                 # Forwarded scam emails usually carry newsletter footers, so bulk markers don't skip this one.
@@ -163,7 +166,6 @@ def main():
         guard["rules"] += not_urgent()
         ids[team] = upsert_rule("Route to %s" % team, "new_conversation",
                                 [kw_group(words, SUBJECT_ONLY.get(team, ())), guard], acts)
-    general = by_name(call("GET", "/api/v1/automations/rules?type=new_conversation"), "New email: assign to Support and acknowledge")
     weights = {str(general["id"]): 1, str(ids["urgent"]): 2}
     for i, (team, _, _) in enumerate(ROUTES):
         weights[str(ids[team])] = 3 + i

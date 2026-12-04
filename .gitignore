@@ -12,3 +12,4 @@ static/widget.min.js
 
 .playwright-mcp/
 /docs/
+__pycache__/
