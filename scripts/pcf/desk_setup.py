@@ -90,6 +90,8 @@ def main():
             "business_hours_id": out["business_hours_id"], "sla_policy_id": out["sla_id"],
             "max_auto_assigned_conversations": 0, "skip_offline_agents": False}
     if team:
+        # Keep the per-agent cap ux_setup.py sets.
+        body["max_auto_assigned_conversations"] = call("GET", "/api/v1/teams/%d" % team["id"]).get("max_auto_assigned_conversations", 0)
         call("PUT", "/api/v1/teams/%d" % team["id"], body)
     else:
         call("POST", "/api/v1/teams", body)

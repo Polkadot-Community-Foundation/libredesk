@@ -80,11 +80,13 @@ def main(src, state_path):
     for c in d["collections"]:
         for a in c["articles"]:
             s = state["articles"][a["file_slug"]]
+            s["collection_id"] = state["collections"][c["slug"]]  # follows a file moved to another folder
             content = re.sub(r'href="md:([^"]+)"', lambda m: 'href="/en/articles/%s"' % slug_of[m.group(1)], a["content"])
             call("PUT", "/api/v1/articles/%d" % s["id"], {
                 "title": a["title"], "content": content, "locale": "en", "status": "published",
                 "sort_order": a["sort_order"], "excerpt": a["excerpt"], "meta_description": a["meta_description"],
                 "collection_id": s["collection_id"]})
+    save()
     print("articles published:", len(state["articles"]))
 
 

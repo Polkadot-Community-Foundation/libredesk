@@ -21,13 +21,14 @@ esac
 PACK="$(tar -czf - deploy/pcf scripts/pcf/remote_deploy.sh scripts/pcf/remote_uninstall.sh | base64 -w0)"
 STAGE="/var/tmp/libredesk-deploy-$(date +%s)-$$.b64"
 CHUNK=80000
+TIMEOUT=1800   # the remote command's executionTimeout; we wait as long
 PARAMS="$(mktemp)"
 trap 'rm -f "$PARAMS"' EXIT
 
 # Runs a /bin/sh script on every tagged instance, waits, prints the output; fails if any instance failed.
 # Parameters go through a file: they are too big to pass as a command-line argument.
 run_remote() {
-  printf '%s' "$1" | jq -Rs '{commands: split("\n"), executionTimeout: ["1800"]}' >"$PARAMS"
+  printf '%s' "$1" | jq -Rs --arg t "$TIMEOUT" '{commands: split("\n"), executionTimeout: [$t]}' >"$PARAMS"
   local cmd_id statuses inst inv status failed=0
   cmd_id="$(aws ssm send-command \
     --document-name AWS-RunShellScript \
@@ -37,8 +38,9 @@ run_remote() {
     --query Command.CommandId --output text)"
   echo "SSM command $cmd_id: $2 on instances tagged App=$APP_TAG"
 
-  for i in $(seq 1 180); do
-    sleep "${POLL_SLEEP:-5}"
+  local poll="${POLL_SLEEP:-5}"
+  for i in $(seq 1 $(( TIMEOUT / poll + 12 ))); do
+    sleep "$poll"
     statuses="$(aws ssm list-command-invocations --command-id "$cmd_id" --query 'CommandInvocations[].Status' --output text)"
     [ -n "$statuses" ] || { [ "$i" -lt 6 ] && continue; echo "no instance tagged App=$APP_TAG picked up the command" >&2; return 1; }
     echo "$statuses" | grep -qE 'Pending|InProgress|Delayed' || break
@@ -48,6 +50,7 @@ run_remote() {
     inv="$(aws ssm get-command-invocation --command-id "$cmd_id" --instance-id "$inst" --output json)"
     status="$(jq -r .Status <<<"$inv")"
     echo "== $inst: $status"
+    case "$status" in Pending|InProgress|Delayed) echo "still running after ${TIMEOUT}s; check it with: aws ssm get-command-invocation --command-id $cmd_id --instance-id $inst" >&2 ;; esac
     jq -r .StandardOutputContent <<<"$inv"
     jq -r .StandardErrorContent <<<"$inv" >&2
     [ "$status" = Success ] || failed=1

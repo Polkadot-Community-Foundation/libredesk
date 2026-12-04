@@ -170,7 +170,7 @@ install_stage() {
 DO \$\$ BEGIN
   IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'libredesk') THEN CREATE ROLE libredesk LOGIN; END IF;
 END \$\$;
-ALTER ROLE libredesk PASSWORD '$(envval LIBREDESK_DB__PASSWORD)';
+ALTER ROLE libredesk PASSWORD '$(envval LIBREDESK_DB__PASSWORD | sed "s/'/''/g")';
 SQL
   [ "$(as_pg -c "SELECT 1 FROM pg_database WHERE datname = 'libredesk'")" = 1 ] \
     || (cd / && runuser -u postgres -- createdb -O libredesk libredesk)

@@ -149,6 +149,12 @@ def main(src, dst):
             "name": cfm["name"], "slug": cfm.get("slug", d), "description": cfm.get("description", ""),
             "icon": cfm.get("icon_suggestion", ""), "sort_order": int(cfm.get("sort_order", 0)), "articles": arts,
         })
+    # hc_import.py resolves md: links only after creating every article, so a dangling one must stop us here.
+    slugs = {a["file_slug"] for c in collections for a in c["articles"]}
+    dangling = sorted({"%s -> %s" % (a["file_slug"], t) for c in collections for a in c["articles"]
+                       for t in re.findall(r'href="md:([^"]+)"', a["content"]) if t not in slugs})
+    if dangling:
+        raise SystemExit("links to articles that don't exist:\n  " + "\n  ".join(dangling))
     json.dump({"collections": collections}, open(dst, "w"), ensure_ascii=False, indent=1)
     n = sum(len(c["articles"]) for c in collections)
     print(json.dumps({"collections": len(collections), "articles": n, **stats}, ensure_ascii=False))

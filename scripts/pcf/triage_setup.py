@@ -100,7 +100,12 @@ def main():
                 "business_hours_id": support.get("business_hours_id"), "sla_policy_id": support.get("sla_policy_id"),
                 "max_auto_assigned_conversations": 0, "skip_offline_agents": False}
         t = by_name(call("GET", "/api/v1/teams"), name)
-        call("PUT", "/api/v1/teams/%d" % t["id"], body) if t else call("POST", "/api/v1/teams", body)
+        if t:
+            # Keep the per-agent cap ux_setup.py sets.
+            body["max_auto_assigned_conversations"] = call("GET", "/api/v1/teams/%d" % t["id"]).get("max_auto_assigned_conversations", 0)
+            call("PUT", "/api/v1/teams/%d" % t["id"], body)
+        else:
+            call("POST", "/api/v1/teams", body)
     teams = {t["name"]: t["id"] for t in items(call("GET", "/api/v1/teams"))}
 
     # Team members: agents named in TEAM_MEMBERS get those teams added (team_setup.py sets exact teams).

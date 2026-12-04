@@ -35,7 +35,7 @@ libredesk.tools.pcf.network {
 support.tools.pcf.network {
 	import pcf_site
 	request_body {
-		max_size 50MB
+		max_size 50MiB
 	}
 	route {
 		import libredesk_strip_client_headers
