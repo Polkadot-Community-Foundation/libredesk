@@ -9,10 +9,11 @@ Wants=network-online.target postgresql.service redis-server.service
 Type=simple
 User=pcf-libredesk
 Group=pcf-libredesk
-# State (.env, config.toml, uploads/) lives in shared/; the binary in the release `current` points at.
+# State (.env, config.toml, uploads/) lives in shared/; the binary in the release `current` points at;
+# branding templates in static/ (root-owned).
 WorkingDirectory=/opt/pcf-libredesk/shared
 EnvironmentFile=-/opt/pcf-libredesk/shared/.env
-ExecStart=/opt/pcf-libredesk/current/libredesk --config /opt/pcf-libredesk/shared/config.toml --static-dir /opt/pcf-libredesk/shared/static
+ExecStart=/opt/pcf-libredesk/current/libredesk --config /opt/pcf-libredesk/shared/config.toml --static-dir /opt/pcf-libredesk/static
 Restart=always
 RestartSec=5
 # The box is shared: libredesk.slice caps this, Postgres and Redis together.

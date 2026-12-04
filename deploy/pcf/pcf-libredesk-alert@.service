@@ -1,0 +1,7 @@
+# Installed by scripts/pcf/remote_deploy.sh (Libredesk repo). OnFailure= target: emails the libredesk-alerts SNS topic.
+[Unit]
+Description=Libredesk alert for %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/pcf-libredesk/alert.sh "%i failed on the PCF Tools box. See: journalctl -u %i"

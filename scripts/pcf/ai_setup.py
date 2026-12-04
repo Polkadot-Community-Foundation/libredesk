@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """AI drafting for agents through OpenRouter: completion + embedding providers, help articles indexed.
-Drafts only: no AI assistant replies to customers on its own. Re-runnable.
+Drafts only: no AI assistant replies to customers on its own; agents read every draft before sending.
+On the OpenRouter side: zero data retention, a provider allowlist and a spend cap on the key. Re-runnable.
 
 Env: LD_BASE, LD_USER, LD_PASS, OPENROUTER_KEY, HC_ID, HC_URL (help centre origin; re-run after the domain changes)
 """
@@ -32,7 +33,9 @@ def main():
 
     completion = {"provider": "openrouter", "base_url": BASE_URL, "api_key": key, "model": COMPLETION_MODEL,
                   "temperature": 0.3, "max_tokens": 1200, "dimensions": 0, "embedding_max_tokens": 0,
-                  "instructions": instructions, "reasoning_effort": "", "vision": True}
+                  "instructions": instructions, "reasoning_effort": "",
+                  # Off: customers send screenshots of recovery phrases and ID documents; they stay on our box.
+                  "vision": False}
     embedding = {"provider": "openrouter", "base_url": BASE_URL, "api_key": key, "model": EMBEDDING_MODEL,
                  "max_tokens": 0, "dimensions": 1536, "embedding_max_tokens": 8192, "instructions": "",
                  "reasoning_effort": "", "vision": False}

@@ -2,6 +2,7 @@
 [Unit]
 Description=Libredesk nightly backup (database dump + uploads)
 After=postgresql.service
+OnFailure=pcf-libredesk-alert@%n.service
 
 [Service]
 Type=oneshot
@@ -9,3 +10,9 @@ ExecStart=/usr/local/lib/pcf-libredesk/backup.sh
 Slice=libredesk.slice
 Nice=10
 IOSchedulingClass=idle
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/backups/pcf-libredesk
