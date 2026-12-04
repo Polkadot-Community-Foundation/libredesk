@@ -79,23 +79,30 @@ install_stage() {
     [ "$disk_mb" -ge 5000 ] || die "only ${disk_mb} MB disk free; want 5000"
     ! listening "$PORT" || die "something already listens on $PORT"
     command -v psql >/dev/null || ! listening 5432 || die "something that isn't our Postgres listens on 5432"
-    command -v redis-server >/dev/null || ! listening 6379 || die "something that isn't our Redis listens on 6379"
+    # Redis gets our password and memory cap, so it must not be one another tool already relies on.
+    ! command -v redis-server >/dev/null || [ -e /etc/redis/pcf.conf ] || die "redis-server is already installed and not ours"
+    ! listening 6379 || die "something that isn't our Redis listens on 6379"
   fi
 
-  # The slice goes in before the packages, so Postgres and Redis start inside it.
+  # The slice goes in before the packages, so Redis starts inside it. Postgres stays out: other tools on the
+  # box keep their databases in it, and the slice's OOM kills must not reach them.
   changed=0
   if ! cmp -s "$HERE/deploy/pcf/libredesk.slice" /etc/systemd/system/libredesk.slice; then
     install -m 644 "$HERE/deploy/pcf/libredesk.slice" /etc/systemd/system/libredesk.slice
     changed=1
   fi
-  for unit in postgresql@.service redis-server.service; do
-    dropin="/etc/systemd/system/$unit.d/libredesk-slice.conf"
-    if [ ! -e "$dropin" ]; then
-      install -d "/etc/systemd/system/$unit.d"
-      printf '# Installed by the Libredesk repo (scripts/pcf/remote_deploy.sh).\n[Service]\nSlice=libredesk.slice\n' > "$dropin"
-      changed=1
-    fi
-  done
+  dropin=/etc/systemd/system/redis-server.service.d/libredesk-slice.conf
+  if [ ! -e "$dropin" ]; then
+    install -d "$(dirname "$dropin")"
+    printf '# Installed by the Libredesk repo (scripts/pcf/remote_deploy.sh).\n[Service]\nSlice=libredesk.slice\n' > "$dropin"
+    changed=1
+  fi
+  # Earlier installs put Postgres in the slice too. It leaves at its next restart, which we don't force.
+  if [ -e /etc/systemd/system/postgresql@.service.d/libredesk-slice.conf ]; then
+    rm -f /etc/systemd/system/postgresql@.service.d/libredesk-slice.conf
+    rmdir /etc/systemd/system/postgresql@.service.d 2>/dev/null || true
+    changed=1
+  fi
   [ "$changed" = 0 ] || systemctl daemon-reload
 
   export DEBIAN_FRONTEND=noninteractive

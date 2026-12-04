@@ -197,23 +197,13 @@ def main():
              "visibility": full.get("visibility") or "all", "visible_when": full.get("visible_when") or ["replying"],
              "actions": [{"type": a["type"], "value": a["value"]} for a in acts], "team_id": None, "user_id": None})
 
-    # Help centre: "Contact support" article, linked from the header (header links must be web links, not mailto)
-    col = by_name(call("GET", "/api/v1/help-centers/%s/collections" % os.environ["HC_ID"]), "Getting started")
-    contact = {"title": "Contact support", "locale": "en", "status": "published", "sort_order": 1000,
-               "excerpt": "Email help@polkadot.com. We reply within one business day, Monday to Friday.",
-               "meta_description": "How to contact Polkadot Support.",
-               "content": "<p>If the help centre doesn't answer your question, email us at "
-                          "<a href=\"mailto:help@polkadot.com\">help@polkadot.com</a>. We reply within one business day, Monday to Friday.</p>"
-                          "<p>In the app, you can also tap <strong>Settings</strong> &gt; <strong>Legal &amp; Support</strong> &gt; <strong>Contact us</strong>.</p>"
-                          "<h2>Help us help you</h2><ul><li>your app version (at the bottom of <strong>Settings</strong>)</li>"
-                          "<li>your phone model and Android version</li><li>the exact message you see, or a screenshot</li></ul>"
-                          "<div class=\"hc-callout hc-callout-warning\"><p>Polkadot Support will never ask for your recovery phrase. "
-                          "Don't share it with anyone.</p></div>"}
+    # Help centre: the header links the "Contact support" article (header links must be web links, not mailto).
+    # The article itself is help-content's contact-support.md, published by hc_import.py.
     tree = call("GET", "/api/v1/help-centers/%s/tree" % os.environ["HC_ID"])
     found = [None]
     def walk(n):
         if isinstance(n, dict):
-            if n.get("title") == "Contact support" and n.get("id"):
+            if n.get("title") == "Contact support" and n.get("slug"):
                 found[0] = n
             for v in n.values():
                 walk(v)
@@ -221,10 +211,9 @@ def main():
             for v in n:
                 walk(v)
     walk(tree)
-    if found[0]:
-        art = call("PUT", "/api/v1/articles/%d" % found[0]["id"], dict(contact, collection_id=col["id"]))
-    else:
-        art = call("POST", "/api/v1/collections/%d/articles" % col["id"], contact)
+    if not found[0]:
+        raise SystemExit("no 'Contact support' article: run hc_import.py first")
+    art = found[0]
     out["contact_article"] = art["slug"]
 
     hc = call("GET", "/api/v1/help-centers/%s" % os.environ["HC_ID"])
