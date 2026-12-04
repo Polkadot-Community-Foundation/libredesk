@@ -96,4 +96,7 @@ echo "$commit $(g show -s --format=%cs "$commit")" >"$OUT/VERSION"
 sed -i -E "s#(upstream/[A-Za-z0-9.-]+\.(css|svg|webp|png|js))(\?v=[0-9a-f]+)?#\1?v=${commit:0:12}#g" \
   "$HERE/deploy/pcf/static/public/static/pcf/polkadot-help.css" \
   "$HERE/deploy/pcf/static/public/web-templates/help/docs/layout.html"
+# menu-sheet.js imports ease.js by a relative path: stamp that too, or a cached old ease.js meets a new menu-sheet.js.
+sed -i -E "s#(from '\./ease\.js)(\?v=[0-9a-f]+)?'#\1?v=${commit:0:12}'#" "$OUT/menu-sheet.js"
+grep -q "ease.js?v=${commit:0:12}'" "$OUT/menu-sheet.js" || { echo "menu-sheet.js no longer imports ./ease.js: check the stamp" >&2; exit 1; }
 echo "synced $(cat "$OUT/VERSION")"

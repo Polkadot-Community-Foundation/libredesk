@@ -23,7 +23,7 @@
    needs no registered property and leaves nothing for a browser to run on
    its compositor. */
 
-import { cubicBezier } from './ease.js';
+import { cubicBezier } from './ease.js?v=7307daa8a8b7';
 
 const OPEN_MS = 560;
 const CLOSE_MS = 420;
