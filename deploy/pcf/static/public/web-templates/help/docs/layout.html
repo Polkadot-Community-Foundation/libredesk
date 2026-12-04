@@ -26,31 +26,36 @@
                     <span class="hcd-kbd-combo" aria-hidden="true"><kbd class="hcd-kbd hcd-kbd-mod">Ctrl</kbd><kbd class="hcd-kbd">K</kbd></span>
                 </a>
                 {{ if gt (len .Data.HelpCenter.AvailableLocales) 1 }}<div class="hc-nav-actions">{{ template "hc-lang-switcher" . }}</div>{{ end }}
-                <button type="button" class="pd-menu" popovertarget="pd-menu-sheet" popovertargetaction="show" aria-haspopup="dialog" aria-label="{{ .L.T "globals.terms.menu" }}">
+                <button type="button" class="pd-menu" popovertarget="pd-menu-sheet" popovertargetaction="show" aria-haspopup="dialog" aria-expanded="false" aria-label="{{ .L.T "globals.terms.menu" }}" data-menu-open>
                     <span class="pd-menu__bars" aria-hidden="true"></span>
                 </button>
             </div>
         </div>
     </header>
 
-    {{/* The menu sheet (SiteHeader.astro, Figma 489:12001): a popover, so it opens and closes with no script. Its head
-         row repeats the bar's, so the close button lands on the menu disc. */}}
-    <div class="pd-sheet" id="pd-menu-sheet" popover role="dialog" aria-label="{{ .L.T "globals.terms.menu" }}">
+    {{/* The menu sheet (SiteHeader.astro, Figma 489:12001): a popover, so it opens and closes with no script, and
+         polkadot.com's menu-sheet.js takes the clicks over to draw it as a circle out of the menu disc. Its head row
+         repeats the bar's, so the logo and close button land on the bar's. data-menu-item fades in behind the circle. */}}
+    <div class="pd-sheet" id="pd-menu-sheet" popover="manual" role="dialog" aria-modal="true" aria-label="{{ .L.T "globals.terms.menu" }}" data-menu>
         <div class="pd-sheet__head">
-            <a class="pd-sheet__logo" href="{{ .Data.HelpCenter.BasePath }}"><img src="/static/public/static/pcf/upstream/logo-light.svg?v=7307daa8a8b7" alt="{{ .Data.HelpCenter.Name }}" width="114" height="28" /></a>
-            <button type="button" class="pd-sheet__close" popovertarget="pd-menu-sheet" popovertargetaction="hide" aria-label="{{ .L.T "globals.messages.close" }}">
+            <a class="pd-sheet__logo" href="{{ .Data.HelpCenter.BasePath }}" data-menu-item><img src="/static/public/static/pcf/upstream/logo-light.svg?v=7307daa8a8b7" alt="{{ .Data.HelpCenter.Name }}" width="114" height="28" /></a>
+            <button type="button" class="pd-sheet__close" popovertarget="pd-menu-sheet" popovertargetaction="hide" aria-label="{{ .L.T "globals.messages.close" }}" data-menu-close>
                 <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="16" /><path d="M11.754 20.244 20.239 11.759M11.761 11.759l8.486 8.485" /></svg>
             </button>
         </div>
         {{ if .Data.HelpCenter.NavLinks }}
         <nav class="pd-sheet__nav" aria-label="{{ .L.T "globals.terms.main" }}">
-            {{ range .Data.HelpCenter.NavLinks }}<a href="{{ .URL }}">{{ .Label }}</a>{{ end }}
+            {{ range .Data.HelpCenter.NavLinks }}<a href="{{ .URL }}" data-menu-item>{{ .Label }}</a>{{ end }}
         </nav>
         {{ end }}
+        {{/* An article's "On this page" moves here on phones; filled from #hc-toc by the script below. */}}
+        <nav class="pd-sheet__toc" aria-labelledby="pd-sheet-toc" data-pd-sheet-toc hidden>
+            <p class="pd-sheet__label" id="pd-sheet-toc" data-menu-item>{{ .L.T "helpCenter.onThisPage" }}</p>
+        </nav>
         {{ if .Data.Tree }}
         <nav class="pd-sheet__topics" aria-labelledby="pd-sheet-topics">
-            <p class="pd-sheet__label" id="pd-sheet-topics">{{ .L.Tc "globals.terms.collection" 2 }}</p>
-            {{ range .Data.Tree }}<a href="{{ $.Data.HelpCenter.BasePath }}/collections/{{ .Slug }}">{{ .Name }}</a>{{ end }}
+            <p class="pd-sheet__label" id="pd-sheet-topics" data-menu-item>{{ .L.Tc "globals.terms.collection" 2 }}</p>
+            {{ range .Data.Tree }}<a href="{{ $.Data.HelpCenter.BasePath }}/collections/{{ .Slug }}" data-menu-item>{{ .Name }}</a>{{ end }}
         </nav>
         {{ end }}
     </div>
@@ -87,7 +92,7 @@
         <div class="pd-footer__inner">
             <div class="pd-footer__brand">
                 <img src="/static/public/static/pcf/upstream/footer-logo.svg?v=7307daa8a8b7" alt="Polkadot" width="157" height="38" />
-                <p class="pd-footer__copy">© 2026 Polkadot Community Foundation · <a href="https://github.com/Polkadot-Community-Foundation/libredesk" rel="noopener">Source code</a></p>
+                <p class="pd-footer__copy">© 2026 Polkadot Community Foundation</p>
             </div>
             <div class="pd-footer__columns">
                 <nav class="pd-footer__column" aria-label="Help">
@@ -204,10 +209,86 @@
                 header.toggleAttribute('data-scrolled', !entries[0].isIntersecting);
             }).observe(sentinel);
         }
-        // The menu sheet holds the page still behind it, as polkadot.com's does.
-        var sheet = document.getElementById('pd-menu-sheet');
-        if (sheet) sheet.addEventListener('toggle', function (e) { lockScroll('data-pd-menu-open', e.newState === 'open'); });
+        // An article's hand-picked "Related" list leaves the text for the foot, under "Was this helpful", as rows.
+        // Without this script it stays at the end of the text.
+        var prose = document.getElementById('hc-prose');
+        var foot = document.querySelector('.hcd-article-foot');
+        var relHead = prose && Array.from(prose.children).find(function (el) {
+            return el.tagName === 'H2' && el.textContent.trim().toLowerCase() === 'related';
+        });
+        var relList = relHead && relHead.nextElementSibling;
+        if (foot && relList && relList.tagName === 'UL') {
+            var aside = document.createElement('aside');
+            var rows = document.createElement('ul');
+            aside.className = 'hcd-related';
+            rows.className = 'hcd-article-rows';
+            if (!relHead.id) relHead.id = 'related';
+            aside.setAttribute('aria-labelledby', relHead.id);
+            relList.querySelectorAll('a[href]').forEach(function (a) {
+                var li = document.createElement('li');
+                var link = document.createElement('a');
+                var body = document.createElement('span');
+                var title = document.createElement('span');
+                link.href = a.getAttribute('href');
+                body.className = 'hcd-row-body';
+                title.className = 'hcd-row-title';
+                title.textContent = a.textContent;
+                body.appendChild(title);
+                link.appendChild(body);
+                link.insertAdjacentHTML('beforeend', '<svg class="hc-arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 3l5 5-5 5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+                li.appendChild(link);
+                rows.appendChild(li);
+            });
+            aside.append(relHead, rows);
+            relList.remove();
+            var helpful = foot.querySelector('.hc-helpful');
+            if (helpful) helpful.after(aside); else foot.prepend(aside);
+            var toc = document.getElementById('hc-toc');
+            var tocEntry = toc && toc.querySelector('a[href="#' + CSS.escape(relHead.id) + '"]');
+            if (tocEntry) tocEntry.closest('li').remove();
+            if (toc && toc.querySelectorAll('li').length < 2) toc.hidden = true;
+        }
+        // Below 900 the article's "On this page" lives in the menu sheet. A link there closes the sheet first,
+        // since the page can't scroll while the sheet holds it, then goes to its section.
+        var sheetToc = document.querySelector('[data-pd-sheet-toc]');
+        var pageToc = document.getElementById('hc-toc');
+        var menuSheet = document.querySelector('[data-menu]');
+        var menuClose = document.querySelector('[data-menu-close]');
+        if (sheetToc && pageToc && !pageToc.hidden && menuSheet && menuClose) {
+            pageToc.querySelectorAll('li > a[href^="#"]').forEach(function (a) {
+                var link = document.createElement('a');
+                link.href = a.getAttribute('href');
+                link.textContent = a.textContent;
+                link.setAttribute('data-menu-item', '');
+                if (a.parentElement.className) link.className = 'is-sub';
+                link.addEventListener('click', function (e) {
+                    var target = document.getElementById(decodeURIComponent(link.hash.slice(1)));
+                    if (!target) return;
+                    e.preventDefault();
+                    var went = false;
+                    function go() {
+                        if (went) return;
+                        went = true;
+                        target.scrollIntoView();
+                        history.replaceState(null, '', link.hash);
+                    }
+                    menuSheet.addEventListener('toggle', function (ev) { if (ev.newState === 'closed') go(); }, { once: true });
+                    setTimeout(go, 700);
+                    menuClose.click();
+                });
+                sheetToc.appendChild(link);
+            });
+            sheetToc.hidden = false;
+        }
     })();
+    </script>
+    <script type="module">
+    // polkadot.com's menu sheet, unchanged: the circle, the page lock behind it, Esc, and closing past 900px.
+    import { initMenuSheet } from '/static/public/static/pcf/upstream/menu-sheet.js?v=7307daa8a8b7';
+    const sheet = document.querySelector('[data-menu]');
+    const opener = document.querySelector('[data-menu-open]');
+    const closer = document.querySelector('[data-menu-close]');
+    if (sheet && opener && closer) initMenuSheet({ sheet, opener, closer });
     </script>
     <script src="/static/public/static/help-center-search.js?v={{ AssetVer }}" defer></script>
     {{ if .Data.HelpCenter.CustomJS }}<script>{{ .Data.HelpCenter.CustomJS }}</script>{{ end }}

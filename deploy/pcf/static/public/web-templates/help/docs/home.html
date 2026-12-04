@@ -1,7 +1,9 @@
 {{ define "docs-help-center" }}
-{{/* PCF: the home page as the developer site's front page (polkadot.com apps/developers/src/docs/landing/FrontPage.astro):
-     a heading, then every topic as a tile listing its first articles. The layout drops the sidebar here. */}}
+{{/* PCF: the home page, built around getting help: the common problems first, then every topic as a row
+     that opens onto its articles. Problems are linked by article slug; a renamed article needs its slug changed here. */}}
 {{ template "docs-header" . }}
+{{ $base := .Data.HelpCenter.BasePath }}
+{{ $px := "/static/public/static/pcf/pixel/" }}
 
 <div class="hcd-hero pd-hero">
     {{ $heroText := .Data.HelpCenter.HeaderText }}{{ if not $heroText }}{{ $heroText = .Data.HelpCenter.PageTitle }}{{ end }}
@@ -9,41 +11,46 @@
     {{ if .Data.HelpCenter.TaglineHTML }}<p class="hcd-hero-tagline">{{ .Data.HelpCenter.TaglineHTML }}</p>{{ end }}
 </div>
 
-{{ if .Data.Tree }}
-<section class="pd-band" aria-labelledby="pd-topics-title">
-    <h2 class="hcd-section-label" id="pd-topics-title">{{ .L.Tc "globals.terms.collection" 2 }}</h2>
-    <ul class="pd-topics">
-        {{ range .Data.Tree }}
-        <li class="pd-topic">
-            <h3 class="pd-topic__title"><a class="pd-topic__home" href="{{ $.Data.HelpCenter.BasePath }}/collections/{{ .Slug }}">{{ .Name }}</a></h3>
-            {{ with .Description }}<p class="pd-topic__copy">{{ . }}</p>{{ end }}
-            {{ if .Articles }}
-            <ul class="pd-topic__list">
-                {{ range $i, $a := .Articles }}{{ if lt $i 3 }}<li><a href="{{ $.Data.HelpCenter.BasePath }}/articles/{{ $a.Slug }}">{{ $a.Title }}</a></li>{{ end }}{{ end }}
-            </ul>
-            {{ else if .Children }}
-            <ul class="pd-topic__list">
-                {{ range $i, $c := .Children }}{{ if lt $i 3 }}<li><a href="{{ $.Data.HelpCenter.BasePath }}/collections/{{ $c.Slug }}">{{ $c.Name }}</a></li>{{ end }}{{ end }}
-            </ul>
-            {{ end }}
-            <span class="pd-topic__cta" aria-hidden="true">{{ .ArticleCount }} {{ $.L.Tc "helpCenter.article" .ArticleCount }} <span class="pd-topic__arrow">&rarr;</span></span>
-        </li>
-        {{ end }}
+<section class="pd-problems" aria-labelledby="pd-problems-title">
+    <h2 id="pd-problems-title">Common problems</h2>
+    <ul>
+        <li><a href="{{ $base }}/articles/calls-not-connecting">Calls won't connect</a></li>
+        <li><a href="{{ $base }}/articles/messages-not-arriving">Messages aren't arriving</a></li>
+        <li><a href="{{ $base }}/articles/added-cash-not-arrived">ᴄᴀꜱʜ hasn't arrived</a></li>
+        <li><a href="{{ $base }}/articles/sent-to-wrong-person">I sent ᴄᴀꜱʜ to the wrong person</a></li>
+        <li><a href="{{ $base }}/articles/device-cant-be-verified">Couldn't verify this device</a></li>
+        <li><a href="{{ $base }}/articles/lost-phone">I lost my phone</a></li>
+        <li><a href="{{ $base }}/articles/restore-your-account">Restore on a new phone</a></li>
+        <li><a href="{{ $base }}/articles/someone-asked-for-recovery-phrase">Someone asked for my recovery phrase</a></li>
     </ul>
+</section>
+
+{{ if .Data.Tree }}
+<section class="pd-band pd-browse" aria-labelledby="pd-topics-title">
+    <h2 class="hcd-section-label" id="pd-topics-title">Browse by topic</h2>
+    <div class="pd-topic-rows">
+        {{ range .Data.Tree }}
+        <details class="pd-trow">
+            <summary>
+                <img class="pd-px" src="{{ $px }}{{ .Icon }}.svg" alt="" width="24" height="24">
+                <span class="pd-trow__text">
+                    <span class="pd-trow__name">{{ .Name }}</span>
+                    {{ with .Description }}<span class="pd-trow__copy">{{ . }}</span>{{ end }}
+                </span>
+                <span class="pd-trow__count">{{ .ArticleCount }}</span>
+                <span class="pd-trow__mark" aria-hidden="true"></span>
+            </summary>
+            <ul class="pd-trow__list">
+                {{ range .Articles }}<li><a href="{{ $base }}/articles/{{ .Slug }}">{{ .Title }}</a></li>{{ end }}
+                {{ range .Children }}<li><a href="{{ $base }}/collections/{{ .Slug }}">{{ .Name }}</a></li>{{ end }}
+            </ul>
+            <a class="pd-trow__all" href="{{ $base }}/collections/{{ .Slug }}">Open {{ .Name }} <span aria-hidden="true">&rarr;</span></a>
+        </details>
+        {{ end }}
+    </div>
 </section>
 {{ else }}
 <p class="hcd-empty">{{ .L.T "helpCenter.noPublishedContent" }}</p>
-{{ end }}
-
-{{ if and .Data.Popular .Data.HelpCenter.Theme.Layout.ShowPopularArticles }}
-<section class="pd-band hcd-popular">
-    {{ with .Data.HelpCenter.Theme.Layout.PopularArticlesLabel }}<h2>{{ . }}</h2>{{ end }}
-    <ul>
-        {{ range .Data.Popular }}
-        <li><a href="{{ $.Data.HelpCenter.BasePath }}/articles/{{ .Slug }}"><span>{{ .Title }}</span>{{ template "hc-arrow-icon" }}</a></li>
-        {{ end }}
-    </ul>
-</section>
 {{ end }}
 
 {{ template "docs-footer" . }}

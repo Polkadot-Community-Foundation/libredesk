@@ -47,13 +47,15 @@ def main(dry):
     contact = next((l for l in theme.get("nav_links") or [] if l.get("label") == CONTACT["label"]), CONTACT)
     theme.update(THEME)
     theme["nav_links"] = [{"label": "Help", "url": "/en"}, contact]
+    # Libredesk's list is just the topic's next articles; each article's own hand-picked "Related" is shown instead.
+    theme["article"] = {**(theme.get("article") or {}), "hide_related": True}
 
     body = {k: hc[k] for k in UPDATE_KEYS if k in hc}
     body["template"] = "docs"
     body["custom_css"] = css
     body["theme"] = theme
     if dry:
-        print(json.dumps({"custom_css": css, "theme": {k: theme[k] for k in list(THEME) + ["nav_links"]}}, indent=1))
+        print(json.dumps({"custom_css": css, "theme": {k: theme[k] for k in list(THEME) + ["nav_links", "article"]}}, indent=1))
         return
     call("PUT", "/api/v1/help-centers/%d" % hc["id"], body)
     print("help centre %d: theme and custom_css set (upstream %s, sheet %s)" % (hc["id"], COMMIT, commit))

@@ -20,6 +20,9 @@ SYNCED=(
   "apps/www/public/figma/logo-polkadot-light.svg:logo-light.svg"
   "apps/www/public/figma/footer-logo.svg:footer-logo.svg"
   "apps/www/public/favicon.svg:favicon.svg"
+  # The menu sheet's circle (layout.html loads it as a module; it imports ./ease.js).
+  "packages/ui/scripts/menu-sheet.js:menu-sheet.js"
+  "packages/ui/scripts/ease.js:ease.js"
 )
 # Ported by hand into deploy/pcf (layout.html, home.html, polkadot-help.css): a change here means a re-port.
 PORTED=(
@@ -90,7 +93,7 @@ print("\n".join(out))
 echo "$commit $(g show -s --format=%cs "$commit")" >"$OUT/VERSION"
 
 # Stamp the commit on every link to an upstream file, so browsers drop cached copies after a sync.
-sed -i -E "s#(upstream/[A-Za-z0-9.-]+\.(css|svg|webp|png))(\?v=[0-9a-f]+)?#\1?v=${commit:0:12}#g" \
+sed -i -E "s#(upstream/[A-Za-z0-9.-]+\.(css|svg|webp|png|js))(\?v=[0-9a-f]+)?#\1?v=${commit:0:12}#g" \
   "$HERE/deploy/pcf/static/public/static/pcf/polkadot-help.css" \
   "$HERE/deploy/pcf/static/public/web-templates/help/docs/layout.html"
 echo "synced $(cat "$OUT/VERSION")"

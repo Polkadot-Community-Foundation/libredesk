@@ -8,6 +8,7 @@ import html, json, os, re, sys
 import yaml
 
 SUPPORT_OLD, SUPPORT_NEW = "help@pcf.network", "help@polkadot.com"
+PIXEL_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../deploy/pcf/static/public/static/pcf/pixel")
 
 
 def split_fm(text):
@@ -155,6 +156,11 @@ def main(src, dst):
                        for t in re.findall(r'href="md:([^"]+)"', a["content"]) if t not in slugs})
     if dangling:
         raise SystemExit("links to articles that don't exist:\n  " + "\n  ".join(dangling))
+    # The home page draws each topic's icon from pixel/<icon>.svg; a missing one would be a broken image.
+    no_icon = sorted("%s (%r)" % (c["slug"], c["icon"]) for c in collections
+                     if not c["icon"] or not os.path.isfile(os.path.join(PIXEL_DIR, c["icon"] + ".svg")))
+    if no_icon:
+        raise SystemExit("topics without a pixel icon in %s:\n  %s" % (PIXEL_DIR, "\n  ".join(no_icon)))
     json.dump({"collections": collections}, open(dst, "w"), ensure_ascii=False, indent=1)
     n = sum(len(c["articles"]) for c in collections)
     print(json.dumps({"collections": len(collections), "articles": n, **stats}, ensure_ascii=False))
