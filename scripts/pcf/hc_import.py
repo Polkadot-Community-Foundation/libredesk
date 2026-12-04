@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Import hc.json into Libredesk over its API. Re-runnable: ids are kept in a state file.
 
-Env: LD_BASE (e.g. http://127.0.0.1:18440), LD_USER, LD_PASS, HC_DOMAIN (e.g. https://help.tools.pcf.network)
+Env: LD_BASE (e.g. http://127.0.0.1:18440), LD_USER, LD_PASS, HC_DOMAIN (e.g. https://help.polkadot.com)
 Usage: hc_import.py hc.json state.json
 """
 import json, os, re, sys, urllib.request, urllib.error

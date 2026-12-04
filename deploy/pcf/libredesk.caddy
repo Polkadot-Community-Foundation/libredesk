@@ -50,18 +50,26 @@ support.tools.pcf.network {
 	}
 }
 
-# Public help centre, no portal. Libredesk also answers app routes on this host, so only
-# help-centre paths get through. Temporary host until help.polkadot.com has DNS; the
-# noindex header goes when the help centre moves there.
+# Old help-centre address: links shared before the move still work.
 help.tools.pcf.network {
+	import pcf_site
+	redir https://help.polkadot.com{uri} 301
+}
+
+# Public help centre, no portal. Libredesk also answers app routes on this host, so only
+# help-centre paths get through. DNS-only record in Cloudflare; Caddy issues the certificate.
+help.polkadot.com {
 	import pcf_site
 	request_body {
 		max_size 64KB
 	}
-	header X-Robots-Tag "noindex, nofollow"
 	route {
 		import libredesk_strip_client_headers
-		@helpcentre expression `(method('GET', 'HEAD') && path('/', '/en', '/en/*', '/static/public/*', '/uploads/*', '/robots.txt', '/sitemap.xml', '/api/v1/public/help-centers/*')) || (method('POST') && path('/api/v1/public/help-centers/*/articles/*/feedback'))`
+		# Nothing here needs a session or API key; Libredesk checks both before it checks the host.
+		request_header -Cookie
+		request_header -Authorization
+		# Uploads: help-article media only. Signed links (sig/exp) open private attachments, so they stay on the agent host.
+		@helpcentre expression `(method('GET', 'HEAD') && (path('/', '/en', '/en/*', '/static/public/*', '/robots.txt', '/sitemap.xml', '/api/v1/public/help-centers/*') || (path('/uploads/*') && !query({'sig': '*'}) && !query({'exp': '*'})))) || (method('POST') && path('/api/v1/public/help-centers/*/articles/*/feedback'))`
 		handle @helpcentre {
 			import libredesk_upstream
 		}

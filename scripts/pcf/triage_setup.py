@@ -17,21 +17,24 @@ BULK_MARKERS = ["unsubscribe", "view this email in your browser", "view in brows
 
 TEAMS = {"Legal": "⚖️", "Media": "📣", "Engineering": "🛠️"}
 
-URGENT = ["scam", "stolen", "hacked", "phishing", "fraud", "lost my money", "lost money", "lost funds", "drained",
-          "unauthorized", "unauthorised", "didn't authorise", "didn't authorize", "impersonat",
+URGENT = ["scam", "stolen", "hacked", "lost my money", "lost money", "lost funds", "drained",
+          "didn't authorise", "didn't authorize", "impersonat",
           "shared my recovery phrase", "gave my recovery phrase", "sent my recovery phrase", "shared my seed"]
+# Common in confidentiality footers ("unauthorised use", "fraud prevention"): subject only.
+URGENT_SUBJECT = ["phishing", "fraud", "unauthorized", "unauthorised"]
+# Rules run in this order (execution mode "all"), so the last matching assign_team wins: Legal goes last.
 ROUTES = [
+    ("Media", "press", ["journalist", "reporter", "press inquiry", "press enquiry", "media inquiry", "media enquiry",
+                        "podcast", "for an article", "for a story", "press kit", "request for comment"]),
+    ("Engineering", "developer", ["api key", "sdk", "github", "open source", "source code", "bug bounty",
+                                  "vulnerability", "security issue", "exploit", "rpc endpoint"]),
     ("Legal", "legal", ["lawyer", "attorney", "lawsuit", "legal action", "legal notice", "subpoena", "court order",
                         "search warrant", "law enforcement", "data subject", "dsar", "right to be forgotten",
                         "data deletion request", "dmca", "cease and desist", "regulator"]),
-    ("Media", "press", ["journalist", "reporter", "press inquiry", "press enquiry", "media inquiry", "media enquiry",
-                        "interview", "podcast", "for an article", "for a story", "press kit", "request for comment"]),
-    ("Engineering", "developer", ["api key", "sdk", "developer", "integrate", "integration", "github",
-                                  "open source", "source code", "bug bounty", "vulnerability", "security issue",
-                                  "exploit", "rpc endpoint"]),
 ]
-# Words common in email footers and signatures: matched on the subject only.
-SUBJECT_ONLY = {"Legal": ["gdpr", "copyright", "trademark"]}
+# Words common in footers, signatures or everyday app talk ("Developer options"): matched on the subject only.
+SUBJECT_ONLY = {"Legal": ["gdpr", "copyright", "trademark"], "Media": ["interview"],
+                "Engineering": ["developer", "integrate", "integration"]}
 
 CSAT_INTRO = """
 <p style="margin: 0 0 4px; font-size: 15px; color: #374151; text-align: center; line-height: 1.5;">
@@ -68,6 +71,15 @@ def inbox_group(skip_bulk=True):
         rules += [{"field": "content", "field_type": "conversation", "operator": "not contains", "value": v,
                    "case_sensitive_match": False} for v in BULK_MARKERS]
     return {"logical_op": "AND", "rules": rules}
+
+
+def not_urgent():
+    """Rules for an AND group: urgent mail stays with Support, whatever else it mentions."""
+    rules = [{"field": f, "field_type": "conversation", "operator": "not contains", "value": w, "case_sensitive_match": False}
+             for w in URGENT for f in ("subject", "content")]
+    rules += [{"field": "subject", "field_type": "conversation", "operator": "not contains", "value": w, "case_sensitive_match": False}
+              for w in URGENT_SUBJECT]
+    return rules
 
 
 def upsert_rule(name, rtype, groups, actions, events=None, group_operator="AND"):
@@ -135,22 +147,22 @@ def main():
     ids = {}
     ids["urgent"] = upsert_rule("Urgent: scams, theft, compromised accounts", "new_conversation",
                                 # Forwarded scam emails usually carry newsletter footers, so bulk markers don't skip this one.
-                                [kw_group(URGENT), inbox_group(skip_bulk=False)],
+                                [kw_group(URGENT, URGENT_SUBJECT), inbox_group(skip_bulk=False)],
                                 [{"type": "set_priority", "value": [pr["High"]]},
                                  {"type": "add_tags", "value": ["urgent", "safety-scam"]},
                                  {"type": "notify", "value": [], "subject": "Urgent support conversation",
                                   "message": "A new conversation mentions a scam, theft or a compromised account. Please pick it up first.",
                                   "recipients": ["team:%d" % teams["Support"]]}])
+    # No team notify here: every outbound email shares the Gmail sending limit, and the assigned agent is
+    # already notified of the assignment. Only urgent mail notifies the whole Support team.
     for team, tag, words in ROUTES:
-        acts = [{"type": "assign_team", "value": [str(teams[team])]},
-                {"type": "add_tags", "value": [tag]},
-                {"type": "notify", "value": [], "subject": "New %s conversation" % team.lower(),
-                 "message": "A new support email looks like it needs %s. It has been assigned to the %s team." % (team.lower(), team),
-                 "recipients": ["team:%d" % teams[team]]}]
+        acts = [{"type": "assign_team", "value": [str(teams[team])]}, {"type": "add_tags", "value": [tag]}]
         if team == "Engineering":
-            acts.insert(2, {"type": "set_status", "value": [st["Escalated to engineering"]]})
+            acts.append({"type": "set_status", "value": [st["Escalated to engineering"]]})
+        guard = inbox_group()
+        guard["rules"] += not_urgent()
         ids[team] = upsert_rule("Route to %s" % team, "new_conversation",
-                                [kw_group(words, SUBJECT_ONLY.get(team, ())), inbox_group()], acts)
+                                [kw_group(words, SUBJECT_ONLY.get(team, ())), guard], acts)
     general = by_name(call("GET", "/api/v1/automations/rules?type=new_conversation"), "New email: assign to Support and acknowledge")
     weights = {str(general["id"]): 1, str(ids["urgent"]): 2}
     for i, (team, _, _) in enumerate(ROUTES):

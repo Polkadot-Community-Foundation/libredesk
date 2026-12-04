@@ -2,7 +2,7 @@
 # Remove Libredesk from the PCF Tools box. Runs as root over SSM (scripts/pcf/ssm_deploy.sh uninstall).
 # This DROPS the Libredesk database. Afterwards, remove the app on https://tools.pcf.network/admin.
 #   remote_uninstall.sh           service, Caddy site, port entry, database and role, Redis password
-#   remote_uninstall.sh --purge   also /opt/pcf-libredesk, the user, and the postgresql + redis-server packages
+#   remote_uninstall.sh --purge   also /opt/pcf-libredesk, the backups, the user, and the postgresql + redis-server packages
 set -euo pipefail
 
 PURGE=0
@@ -31,8 +31,10 @@ fi
 
 systemctl disable --now "$SERVICE" >/dev/null 2>&1 || true
 rm -f "/etc/systemd/system/$SERVICE.service"
-systemctl disable --now "$SERVICE-backup.timer" >/dev/null 2>&1 || true
-rm -f "/etc/systemd/system/$SERVICE-backup.service" "/etc/systemd/system/$SERVICE-backup.timer" /usr/local/lib/pcf-libredesk/backup.sh
+systemctl disable --now "$SERVICE-backup.timer" "$SERVICE-mailwatch.timer" >/dev/null 2>&1 || true
+rm -f "/etc/systemd/system/$SERVICE-backup.service" "/etc/systemd/system/$SERVICE-backup.timer" \
+  "/etc/systemd/system/$SERVICE-mailwatch.service" "/etc/systemd/system/$SERVICE-mailwatch.timer" "/etc/systemd/system/$SERVICE-alert@.service"
+rm -rf "/usr/local/lib/pcf-$SLUG"
 systemctl daemon-reload
 [ "$(cat "$PORTS/$PORT" 2>/dev/null || true)" = "$SLUG" ] && rm -f "$PORTS/$PORT"
 log "service removed"
@@ -66,8 +68,9 @@ if [ "$PURGE" = 1 ]; then
   apt-get purge -y -qq 'postgresql*' redis-server redis-tools >/dev/null
   apt-get autoremove -y -qq >/dev/null
   rm -rf /var/lib/postgresql /etc/postgresql /var/lib/redis /etc/redis
-  rm -rf -- "${APP_DIR:?}"
+  rm -rf -- "${APP_DIR:?}" "/var/backups/pcf-$SLUG"
   id "$APP_USER" >/dev/null 2>&1 && userdel -r "$APP_USER" 2>/dev/null || true
   log "purged packages, $APP_DIR and $APP_USER"
 fi
+[ "$PURGE" = 1 ] || [ ! -d "/var/backups/pcf-$SLUG" ] || log "backups kept in /var/backups/pcf-$SLUG (removed with --purge)"
 log "done; remove the app on https://tools.pcf.network/admin"

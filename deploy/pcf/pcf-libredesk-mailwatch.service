@@ -1,0 +1,11 @@
+# Installed by scripts/pcf/remote_deploy.sh (Libredesk repo).
+[Unit]
+Description=Libredesk automatic-reply circuit breaker
+After=postgresql.service
+OnFailure=pcf-libredesk-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/pcf-libredesk/mailwatch.sh
+UMask=0077
+PrivateTmp=true

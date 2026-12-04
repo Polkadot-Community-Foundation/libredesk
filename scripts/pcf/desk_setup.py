@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Libredesk desk basics for the Polkadot app launch. Re-runnable: finds things by name first.
 
-Env: LD_BASE, LD_USER, LD_PASS (System login), SID_PASS (new agent password), HC_URL (help centre origin)
+Env: LD_BASE, LD_USER, LD_PASS (an admin login), HC_URL (help centre origin)
 Optional: INBOX_ID -> also creates the new-conversation automation for that inbox.
+          ADMIN_EMAIL, ADMIN_NAME -> make sure that agent exists with the Admin role (first install);
+          ADMIN_PASS sets its password. Other agents and roles are team_setup.py's job.
 """
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -97,18 +99,23 @@ def main():
         call("POST", "/api/v1/teams", body)
     out["team_id"] = by_name(call("GET", "/api/v1/teams"), "Support")["id"]
 
-    agents = call("GET", "/api/v1/agents") or []
-    sid = by_name(agents, "sid@pcf.network", key="email")
-    body = {"first_name": "Sid", "last_name": "", "email": "sid@pcf.network", "roles": ["Admin"], "teams": ["Support"],
-            "send_welcome_email": False, "enabled": True, "availability_status": "online"}
-    if not sid:
-        sid = call("POST", "/api/v1/agents", body)
-    sid = by_name(call("GET", "/api/v1/agents"), "sid@pcf.network", key="email")
-    # Keep teams added later (triage_setup.py); PUT replaces the whole list.
-    have = [t["name"] if isinstance(t, dict) else t for t in (call("GET", "/api/v1/agents/%d" % sid["id"]).get("teams") or [])]
-    body["teams"] = sorted(set(have) | {"Support"})
-    call("PUT", "/api/v1/agents/%d" % sid["id"], dict(body, new_password=os.environ["SID_PASS"]) if os.environ.get("SID_PASS") else body)
-    out["sid_id"] = sid["id"]
+    admin_email = os.environ.get("ADMIN_EMAIL")
+    if admin_email:
+        body = {"first_name": os.environ.get("ADMIN_NAME") or admin_email.split("@")[0], "last_name": "",
+                "email": admin_email, "roles": ["Admin"], "teams": ["Support"],
+                "send_welcome_email": False, "enabled": True, "availability_status": "online"}
+        admin = by_name(call("GET", "/api/v1/agents") or [], admin_email, key="email")
+        if not admin:
+            call("POST", "/api/v1/agents", body)
+        admin = by_name(call("GET", "/api/v1/agents"), admin_email, key="email")
+        full = call("GET", "/api/v1/agents/%d" % admin["id"])
+        # Keep the agent's current name, teams and status; PUT replaces the whole record.
+        body.update(first_name=full["first_name"], last_name=full.get("last_name") or "",
+                    availability_status=full.get("availability_status") or "offline",
+                    teams=sorted({t["name"] if isinstance(t, dict) else t for t in (full.get("teams") or [])} | {"Support"}))
+        call("PUT", "/api/v1/agents/%d" % admin["id"],
+             dict(body, new_password=os.environ["ADMIN_PASS"]) if os.environ.get("ADMIN_PASS") else body)
+        out["admin_id"] = admin["id"]
 
     existing = {t["name"] for t in call("GET", "/api/v1/tags") or []}
     for t in TAGS:

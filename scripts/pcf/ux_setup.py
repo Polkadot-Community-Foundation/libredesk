@@ -56,7 +56,9 @@ def main():
     # Shared views for everyone, so nobody has to scan "All".
     f = lambda field, op, val: {"model": "conversations", "field": field, "operator": op, "value": val}
     views = [
-        ("Urgent", [f("priority_id", "equals", pr["High"]), f("status_id", "equals", st["Open"])]),
+        # Priority only: a route rule may have moved it to "Escalated to engineering".
+        ("Urgent", [f("priority_id", "equals", pr["High"]), f("status_id", "not equals", st["Resolved"]),
+                    f("status_id", "not equals", st["Closed"])]),
         ("Waiting on customer", [f("status_id", "equals", st["Waiting on customer"])]),
         ("Escalated to engineering", [f("status_id", "equals", st["Escalated to engineering"])]),
         ("Unassigned", [f("status_id", "equals", st["Open"]), {"model": "conversations", "field": "assigned_user_id", "operator": "not set", "value": ""}]),

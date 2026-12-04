@@ -20,6 +20,9 @@ APP_DIR=/opt/pcf-$SLUG
 APP_USER=pcf-$SLUG
 SERVICE=pcf-$SLUG
 SHARED=$APP_DIR/shared
+STATIC=$APP_DIR/static
+BACKUPS=/var/backups/pcf-$SLUG
+LIB=/usr/local/lib/pcf-$SLUG
 REL=$APP_DIR/releases/$VERSION
 UNIT=/etc/systemd/system/$SERVICE.service
 SITE=/etc/caddy/sites/$SLUG.caddy
@@ -120,7 +123,10 @@ install_stage() {
   fi
 
   id "$APP_USER" >/dev/null 2>&1 || useradd --system --create-home --shell /usr/sbin/nologin "$APP_USER"
-  install -d -o "$APP_USER" -g "$APP_USER" -m 755 "$APP_DIR"
+  # Only shared/ belongs to the app user. Everything root touches lives outside it, so the app user
+  # can't plant a symlink that root then writes through.
+  install -d -o root -g root -m 755 "$APP_DIR"
+  chown root:root "$APP_DIR"; chmod 755 "$APP_DIR"
   install -d -o "$APP_USER" -g "$APP_USER" -m 700 "$SHARED" "$SHARED/uploads"
   install -d -m 755 "$APP_DIR/releases"
 
@@ -143,12 +149,16 @@ install_stage() {
   # loaded over the embedded ones with --static-dir. Re-copy them from the new release on every upgrade.
   [ "$(cat "$HERE/deploy/pcf/static.version")" = "$VERSION" ] \
     || die "deploy/pcf/static was copied from v$(cat "$HERE/deploy/pcf/static.version"); refresh it from v$VERSION first"
-  rm -rf "$SHARED/static.new"
-  cp -r "$HERE/deploy/pcf/static" "$SHARED/static.new"
-  chown -R root:root "$SHARED/static.new"
-  chmod -R u=rwX,go=rX "$SHARED/static.new"
-  rm -rf "$SHARED/static"
-  mv "$SHARED/static.new" "$SHARED/static"
+  # Staged and swapped inside the root-owned $APP_DIR.
+  rm -rf "$STATIC.new" "$STATIC.old"
+  cp -r "$HERE/deploy/pcf/static" "$STATIC.new"
+  chown -R root:root "$STATIC.new"
+  chmod -R u=rwX,go=rX "$STATIC.new"
+  [ ! -e "$STATIC" ] || mv -T "$STATIC" "$STATIC.old"
+  mv -T "$STATIC.new" "$STATIC"
+  rm -rf "$STATIC.old"
+  # Earlier installs kept it in the app-owned shared/; the service no longer reads it there.
+  rm -rf --one-file-system "$SHARED/static" "$SHARED/static.new"
 
   log "rendering secrets from /pcf-tools/$SLUG/"
   uv run --quiet --no-project --with boto3 python "$RENDER_SECRETS" --slug "$SLUG" --shared "$SHARED" --user "$APP_USER"
@@ -196,17 +206,27 @@ SQL
   fi
   systemctl enable "$SERVICE" >/dev/null 2>&1
 
-  # Nightly dump + uploads, before the box's 03:00 UTC EBS snapshot.
-  install -D -m 755 "$HERE/deploy/pcf/libredesk-backup.sh" /usr/local/lib/pcf-libredesk/backup.sh
+  # Nightly dump + uploads (before the box's 03:00 UTC EBS snapshot), the automatic-reply circuit breaker,
+  # and failure alerts to the libredesk-alerts SNS topic.
+  install -d -o root -g root -m 755 "$LIB"
+  install -m 755 "$HERE/deploy/pcf/libredesk-backup.sh" "$LIB/backup.sh"
+  install -m 755 "$HERE/deploy/pcf/libredesk-mailwatch.sh" "$LIB/mailwatch.sh"
+  install -m 755 "$HERE/deploy/pcf/libredesk-alert.sh" "$LIB/alert.sh"
+  install -d -o root -g root -m 700 "$BACKUPS"
+  # Earlier installs kept backups under $APP_DIR/backups.
+  if [ -d "$APP_DIR/backups" ]; then
+    find "$APP_DIR/backups" -type f \( -name '*.dump' -o -name '*.tar.gz' -o -name '*.sql' \) -exec mv -n -t "$BACKUPS" {} +
+    rm -rf --one-file-system "$APP_DIR/backups"
+  fi
   units_changed=0
-  for u in "$SERVICE-backup.service" "$SERVICE-backup.timer"; do
+  for u in "$SERVICE-backup.service" "$SERVICE-backup.timer" "$SERVICE-mailwatch.service" "$SERVICE-mailwatch.timer" "$SERVICE-alert@.service"; do
     if ! cmp -s "$HERE/deploy/pcf/$u" "/etc/systemd/system/$u"; then
       install -m 644 "$HERE/deploy/pcf/$u" "/etc/systemd/system/$u"
       units_changed=1
     fi
   done
   [ "$units_changed" = 0 ] || systemctl daemon-reload
-  systemctl enable --now "$SERVICE-backup.timer" >/dev/null 2>&1
+  systemctl enable --now "$SERVICE-backup.timer" "$SERVICE-mailwatch.timer" >/dev/null 2>&1
 
   ln -sfn "$REL" "$APP_DIR/current.tmp"
   mv -Tf "$APP_DIR/current.tmp" "$APP_DIR/current"
