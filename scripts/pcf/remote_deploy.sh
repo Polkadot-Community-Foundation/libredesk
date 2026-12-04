@@ -193,6 +193,16 @@ SQL
     || (cd / && runuser -u postgres -- createdb -O libredesk libredesk)
   as_pg -d libredesk -c "CREATE EXTENSION IF NOT EXISTS pg_trgm"
 
+  # The release running now, if any. A new version that fails its health check rolls back to it.
+  prev="$(readlink "$APP_DIR/current" 2>/dev/null || true)"
+  install -d -o root -g root -m 700 "$BACKUPS"
+  if [ -n "$prev" ] && [ "$prev" != "$REL" ]; then
+    # Named like the nightly dumps, so libredesk-backup.sh rotates it out after 7 days.
+    log "dumping the database before upgrading from $(basename "$prev")"
+    (umask 077; cd / && runuser -u postgres -- pg_dump -Fc -d libredesk > "$BACKUPS/.preupgrade.$$" \
+      && mv -f "$BACKUPS/.preupgrade.$$" "$BACKUPS/libredesk-preupgrade-$VERSION.dump")
+  fi
+
   log "installing or upgrading the schema"
   run_app --install --idempotent-install --yes
   run_app --upgrade --yes
@@ -233,6 +243,13 @@ SQL
   systemctl restart "$SERVICE"
   if ! healthy; then
     journalctl -u "$SERVICE" -n 40 --no-pager >&2 || true
+    if [ -n "$prev" ] && [ "$prev" != "$REL" ] && [ -x "$prev/libredesk" ]; then
+      ln -sfn "$prev" "$APP_DIR/current.tmp"
+      mv -Tf "$APP_DIR/current.tmp" "$APP_DIR/current"
+      systemctl restart "$SERVICE"
+      healthy || die "v$VERSION failed its health check, and so did $(basename "$prev") after rolling back"
+      die "v$VERSION failed its health check; rolled back to $(basename "$prev"). The schema is already upgraded: the dump from before is $BACKUPS/libredesk-preupgrade-$VERSION.dump"
+    fi
     die "health check failed: http://127.0.0.1:$PORT/health"
   fi
   log "healthy: http://127.0.0.1:$PORT/health"

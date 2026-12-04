@@ -19,7 +19,9 @@ case "$ACTION" in
 esac
 
 PACK="$(tar -czf - deploy/pcf scripts/pcf/remote_deploy.sh scripts/pcf/remote_uninstall.sh | base64 -w0)"
-STAGE="/var/tmp/libredesk-deploy-$(date +%s)-$$.b64"
+# Staged in a root-only directory: in /var/tmp another user on the box could create the file first.
+STAGE_DIR=/var/lib/pcf-libredesk-deploy
+STAGE="$STAGE_DIR/bundle-$(date +%s)-$$.b64"
 CHUNK=80000
 TIMEOUT=1800   # the remote command's executionTimeout; we wait as long
 PARAMS="$(mktemp)"
@@ -61,8 +63,10 @@ run_remote() {
 # AWS-RunShellScript runs under /bin/sh (dash on Ubuntu): no bash-only syntax in the remote scripts.
 n=$(( (${#PACK} + CHUNK - 1) / CHUNK ))
 for ((k = 0; k < n; k++)); do
-  op='>>'; [ "$k" = 0 ] && op='>'
-  run_remote "umask 077; printf '%s' '${PACK:k*CHUNK:CHUNK}' $op '$STAGE'" "libredesk $ACTION: bundle $((k + 1))/$n" \
+  op='>>'; prep=''
+  # First piece: make the directory root-only and drop bundles an interrupted deploy left behind.
+  [ "$k" = 0 ] && op='>' && prep="install -d -o root -g root -m 700 '$STAGE_DIR'; chown root:root '$STAGE_DIR'; chmod 700 '$STAGE_DIR'; find '$STAGE_DIR' -name '*.b64' -mmin +120 -delete; "
+  run_remote "set -e; umask 077; ${prep}printf '%s' '${PACK:k*CHUNK:CHUNK}' $op '$STAGE'" "libredesk $ACTION: bundle $((k + 1))/$n" \
     || { echo "libredesk $ACTION: upload failed" >&2; exit 1; }
 done
 

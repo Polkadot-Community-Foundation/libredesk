@@ -1,7 +1,7 @@
 # /etc/systemd/system/pcf-libredesk.service: installed by scripts/pcf/remote_deploy.sh.
 # Same shape as the units pcf-tools generates (box/pcf_tool.py).
 [Unit]
-Description=PCF tool Libredesk (libredesk.tools.pcf.network)
+Description=PCF tool Libredesk (support.tools.pcf.network)
 After=network-online.target postgresql.service redis-server.service
 Wants=network-online.target postgresql.service redis-server.service
 
@@ -16,7 +16,7 @@ EnvironmentFile=-/opt/pcf-libredesk/shared/.env
 ExecStart=/opt/pcf-libredesk/current/libredesk --config /opt/pcf-libredesk/shared/config.toml --static-dir /opt/pcf-libredesk/static
 Restart=always
 RestartSec=5
-# The box is shared: libredesk.slice caps this, Postgres and Redis together.
+# The box is shared: libredesk.slice caps this and Redis together. Postgres stays outside it.
 Slice=libredesk.slice
 NoNewPrivileges=true
 PrivateTmp=true
