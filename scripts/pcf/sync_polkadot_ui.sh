@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Copies the polkadot.com design files the help centre styling is built on, at a pinned commit.
+# The help centre follows the public site (apps/www): light only, its text pages' reading column.
 #
 #   sync_polkadot_ui.sh <polkadot.com clone> [commit]   sync (default: origin/master after a fetch)
 #   sync_polkadot_ui.sh <polkadot.com clone> --check    list upstream changes since the last sync
@@ -15,22 +16,18 @@ ARG="${2:-}"
 # upstream path -> file name under $OUT
 SYNCED=(
   "packages/ui/styles/tokens.css:tokens.css"
-  "apps/developers/src/styles/dark.css:dark.css"
   "apps/www/public/figma/logo-polkadot.svg:logo.svg"
-  "apps/developers/public/logo-light.svg:logo-light.svg"
-  "apps/developers/public/favicon.svg:favicon.svg"
-  "apps/developers/public/figma/docs/head-wash.webp:head-wash.webp"
-  "apps/developers/public/figma/docs/head-wash-phone.webp:head-wash-phone.webp"
+  "apps/www/public/figma/logo-polkadot-light.svg:logo-light.svg"
+  "apps/www/public/figma/footer-logo.svg:footer-logo.svg"
+  "apps/www/public/favicon.svg:favicon.svg"
 )
 # Ported by hand into deploy/pcf (layout.html, home.html, polkadot-help.css): a change here means a re-port.
 PORTED=(
-  apps/developers/src/docs/components/DocsHeader.astro
-  apps/developers/src/docs/landing/FrontPage.astro
-  apps/developers/src/docs/landing/landing.css
-  apps/developers/src/docs/overrides/PageFrame.astro
-  apps/developers/src/docs/overrides/PageTitle.astro
-  apps/developers/src/docs/styles/docs.css
+  apps/www/src/components/LegalPage.astro
+  apps/www/src/components/Faq.astro
+  packages/ui/components/SiteHeader.astro
   packages/ui/components/SiteFooter.astro
+  packages/ui/styles/global.css
 )
 
 g() { git -C "$REPO" "$@"; }
@@ -54,19 +51,6 @@ mkdir -p "$OUT"
 for e in "${SYNCED[@]}"; do
   g show "$commit:${e%%:*}" >"$OUT/${e##*:}"
 done
-
-# The developer site is dark only, so its dark layer is unconditional. Here it applies in dark mode only.
-[ "$(grep -c '^:root {' "$OUT/dark.css")" = 1 ] || { echo "dark.css: expected one ':root {' block" >&2; exit 1; }
-sed -i 's/^:root {/:root.hc-dark {/' "$OUT/dark.css"
-
-# The washes are shown greyscale at 16% opacity, so grey with lighter alpha compression looks the same at a fifth
-# of the size, which keeps the deploy bundle (sent inline over SSM) small.
-python3 -I - "$OUT/head-wash.webp" "$OUT/head-wash-phone.webp" <<'PY'
-import sys
-from PIL import Image
-for p in sys.argv[1:]:
-    Image.open(p).convert("LA").save(p, "WEBP", quality=50, alpha_quality=30, method=6)
-PY
 
 # The footer's debossed wordmark (SiteFooter.astro): its paths and press filters as a template partial.
 g show "$commit:packages/ui/data/wordmark.js" | python3 -I -c '

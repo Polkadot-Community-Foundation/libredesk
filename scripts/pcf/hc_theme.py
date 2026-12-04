@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Point the Polkadot help centre at the developers.polkadot.com styling. Re-runnable.
+"""Point the Polkadot help centre at the polkadot.com styling. Re-runnable.
 
 Sets the theme keys below and the custom CSS import; every other setting is kept as fetched.
 Env: LD_BASE, LD_USER, LD_PASS (as hc_import.py)
@@ -17,9 +17,10 @@ VERSION_FILE = os.path.join(os.path.dirname(__file__), "../../deploy/pcf/static/
 COMMIT = open(VERSION_FILE).read().split()[0][:12]
 
 THEME = {
-    "color_scheme": "system",
+    # polkadot.com is light only, so no toggle (Libredesk shows one for "system" alone).
+    "color_scheme": "light",
     "logo_url": PCF + "/upstream/logo.svg?v=" + COMMIT,
-    "logo_url_dark": PCF + "/upstream/logo-light.svg?v=" + COMMIT,
+    "logo_url_dark": "",
     "favicon": PCF + "/upstream/favicon.svg?v=" + COMMIT,
 }
 # The header's pill is kept lean: the help centre and contact. Other sites are footer links.

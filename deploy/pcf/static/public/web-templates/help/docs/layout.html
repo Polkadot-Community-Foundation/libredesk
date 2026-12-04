@@ -5,13 +5,14 @@
 <body class="hcd">
     <a class="hc-skip-link" href="#hc-main">{{ .L.T "helpCenter.skipToContent" }}</a>
     {{ template "hc-announcement" . }}
-    {{/* The developers.polkadot.com header (polkadot.com DocsHeader.astro): logo, centred nav pill, actions.
-         In the flow above 700px; a pinned glass pill below. The sentinel tells the pill when to show its rim. */}}
+    {{/* polkadot.com's header (packages/ui SiteHeader.astro): logo, centred nav pill, search, and below 900px a menu
+         disc that opens the menu sheet. In the flow above 700px; a pinned glass pill below. The sentinel tells the
+         pill when to show its rim. */}}
     <span class="pd-header-sentinel" data-pd-sentinel aria-hidden="true"></span>
     <header class="hcd-topbar pd-header" data-pd-header>
         <div class="hcd-topbar-inner pd-header__bar">
             <a class="hcd-brand pd-header__logo" href="{{ .Data.HelpCenter.BasePath }}">
-                {{ if .Data.HelpCenter.LogoURL }}<img class="hc-logo-light" src="{{ .Data.HelpCenter.LogoURL }}" alt="{{ .Data.HelpCenter.Name }}" />{{ if .Data.HelpCenter.LogoURLDark }}<img class="hc-logo-dark" src="{{ .Data.HelpCenter.LogoURLDark }}" alt="{{ .Data.HelpCenter.Name }}" />{{ end }}{{ else }}<span class="hcd-brand-name">{{ .Data.HelpCenter.Name }}</span>{{ end }}
+                {{ if .Data.HelpCenter.LogoURL }}<img src="{{ .Data.HelpCenter.LogoURL }}" alt="{{ .Data.HelpCenter.Name }}" width="164" height="40" />{{ else }}<span class="hcd-brand-name">{{ .Data.HelpCenter.Name }}</span>{{ end }}
             </a>
             {{ if .Data.HelpCenter.NavLinks }}
             <nav class="hcd-topnav pd-nav" aria-label="{{ .L.T "globals.terms.main" }}" data-pd-nav>
@@ -24,18 +25,35 @@
                     <span class="hcd-search-btn-label">{{ .L.T "globals.terms.search" }}</span>
                     <span class="hcd-kbd-combo" aria-hidden="true"><kbd class="hcd-kbd hcd-kbd-mod">Ctrl</kbd><kbd class="hcd-kbd">K</kbd></span>
                 </a>
-                <div class="hc-nav-actions">
-                    {{ if gt (len .Data.HelpCenter.AvailableLocales) 1 }}{{ template "hc-lang-switcher" . }}{{ end }}
-                    {{ if .Data.HelpCenter.ShowThemeToggle }}{{ template "hc-theme-toggle" . }}{{ end }}
-                </div>
-                {{ if not .Data.LandingHero }}
-                <button type="button" class="hcd-sidebar-toggle pd-menu" data-hcd-sidebar-toggle aria-expanded="false" aria-controls="hcd-sidebar" aria-label="{{ .L.T "globals.terms.menu" }}">
+                {{ if gt (len .Data.HelpCenter.AvailableLocales) 1 }}<div class="hc-nav-actions">{{ template "hc-lang-switcher" . }}</div>{{ end }}
+                <button type="button" class="pd-menu" popovertarget="pd-menu-sheet" popovertargetaction="show" aria-haspopup="dialog" aria-label="{{ .L.T "globals.terms.menu" }}">
                     <span class="pd-menu__bars" aria-hidden="true"></span>
                 </button>
-                {{ end }}
             </div>
         </div>
     </header>
+
+    {{/* The menu sheet (SiteHeader.astro, Figma 489:12001): a popover, so it opens and closes with no script. Its head
+         row repeats the bar's, so the close button lands on the menu disc. */}}
+    <div class="pd-sheet" id="pd-menu-sheet" popover role="dialog" aria-label="{{ .L.T "globals.terms.menu" }}">
+        <div class="pd-sheet__head">
+            <a class="pd-sheet__logo" href="{{ .Data.HelpCenter.BasePath }}"><img src="/static/public/static/pcf/upstream/logo-light.svg?v=7307daa8a8b7" alt="{{ .Data.HelpCenter.Name }}" width="114" height="28" /></a>
+            <button type="button" class="pd-sheet__close" popovertarget="pd-menu-sheet" popovertargetaction="hide" aria-label="{{ .L.T "globals.messages.close" }}">
+                <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><circle cx="16" cy="16" r="16" /><path d="M11.754 20.244 20.239 11.759M11.761 11.759l8.486 8.485" /></svg>
+            </button>
+        </div>
+        {{ if .Data.HelpCenter.NavLinks }}
+        <nav class="pd-sheet__nav" aria-label="{{ .L.T "globals.terms.main" }}">
+            {{ range .Data.HelpCenter.NavLinks }}<a href="{{ .URL }}">{{ .Label }}</a>{{ end }}
+        </nav>
+        {{ end }}
+        {{ if .Data.Tree }}
+        <nav class="pd-sheet__topics" aria-labelledby="pd-sheet-topics">
+            <p class="pd-sheet__label" id="pd-sheet-topics">{{ .L.Tc "globals.terms.collection" 2 }}</p>
+            {{ range .Data.Tree }}<a href="{{ $.Data.HelpCenter.BasePath }}/collections/{{ .Slug }}">{{ .Name }}</a>{{ end }}
+        </nav>
+        {{ end }}
+    </div>
 
     <div class="hcd-search-layer" data-hcd-search hidden>
         <div class="hcd-search-backdrop" data-hcd-search-close></div>
@@ -54,55 +72,9 @@
         </div>
     </div>
 
-    {{/* The home page is a landing page, as the developer site's front page: no sidebar. */}}
-    {{ if .Data.LandingHero }}
-    <div class="hcd-shell pd-landing">
-    {{ else }}
-    <div class="hcd-shell">
-        <div class="hcd-sidebar-backdrop" data-hcd-sidebar-close></div>
-        <aside class="hcd-sidebar" id="hcd-sidebar">
-            <div class="hcd-nav-summary hcd-nav-home">
-                <a class="hcd-nav-head" href="{{ .Data.HelpCenter.BasePath }}"{{ if .Data.LandingHero }} aria-current="page"{{ end }}>
-                    <span class="hcd-nav-icon">{{ LucideIcon "house" }}</span>
-                    <span>{{ .L.T "globals.terms.home" }}</span>
-                </a>
-            </div>
-            {{ if .Data.Tree }}
-            <nav class="hcd-nav" aria-label="{{ .L.Tc "globals.terms.collection" 2 }}">
-                {{ range .Data.Tree }}
-                {{ template "docs-nav-group" (map "Node" . "Root" true "Base" $.Data.HelpCenter.BasePath "ActiveCollection" $.Data.ActiveCollection "ActiveArticle" $.Data.ActiveArticle) }}
-                {{ end }}
-            </nav>
-            {{ end }}
-        </aside>
-    {{ end }}
+    {{/* polkadot.com's text pages have no sidebar: one column, as LegalPage.astro sets it. */}}
+    <div class="hcd-shell pd-page{{ if .Data.LandingHero }} pd-landing{{ end }}">
         <main id="hc-main" tabindex="-1">
-{{ end }}
-
-{{ define "docs-nav-group" }}
-<div class="hcd-nav-group{{ if .Root }} hcd-nav-root{{ end }}"{{ if eq .ActiveCollection .Node.Slug }} data-open{{ end }}>
-    <div class="hcd-nav-summary">
-        <a class="hcd-nav-head" {{ if and (eq .ActiveCollection .Node.Slug) (not .ActiveArticle) }}aria-current="page" {{ end }}href="{{ .Base }}/collections/{{ .Node.Slug }}">
-            {{ if .Root }}<span class="hcd-nav-icon">{{ with LucideIcon .Node.Icon }}{{ . }}{{ else }}{{ LucideIcon "folder" }}{{ end }}</span>{{ end }}
-            <span>{{ .Node.Name }}</span>
-        </a>
-        <button type="button" class="hcd-nav-toggle" aria-label="{{ .Node.Name }}" aria-expanded="{{ if eq .ActiveCollection .Node.Slug }}true{{ else }}false{{ end }}">
-            <svg class="hcd-nav-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-    </div>
-    <div class="hcd-nav-body">
-        {{ if .Node.Articles }}
-        <ul class="hcd-nav-list">
-            {{ range .Node.Articles }}
-            <li><a {{ if eq $.ActiveArticle .Slug }}aria-current="page" {{ end }}href="{{ $.Base }}/articles/{{ .Slug }}">{{ .Title }}</a></li>
-            {{ end }}
-        </ul>
-        {{ end }}
-        {{ range .Node.Children }}
-        {{ template "docs-nav-group" (map "Node" . "Root" false "Base" $.Base "ActiveCollection" $.ActiveCollection "ActiveArticle" $.ActiveArticle) }}
-        {{ end }}
-    </div>
-</div>
 {{ end }}
 
 {{ define "docs-footer" }}{{ if .Data.HelpCenter.Embed }}{{ template "hc-embed-close" . }}{{ else }}{{ template "docs-site-footer" . }}{{ end }}{{ end }}
@@ -110,11 +82,11 @@
 {{ define "docs-site-footer" }}
         </main>
     </div>
-    {{/* The developers.polkadot.com footer (polkadot.com SiteFooter.astro): lockup and ©, link columns, debossed wordmark. */}}
+    {{/* polkadot.com's footer (packages/ui SiteFooter.astro): lockup and ©, link columns, debossed wordmark. */}}
     <footer class="pd-footer">
         <div class="pd-footer__inner">
             <div class="pd-footer__brand">
-                <img src="/static/public/static/pcf/upstream/logo-light.svg?v=8ff3f3670084" alt="Polkadot" width="157" height="38" />
+                <img src="/static/public/static/pcf/upstream/footer-logo.svg?v=7307daa8a8b7" alt="Polkadot" width="157" height="38" />
                 <p class="pd-footer__copy">© 2026 Polkadot Community Foundation</p>
             </div>
             <div class="pd-footer__columns">
@@ -232,68 +204,9 @@
                 header.toggleAttribute('data-scrolled', !entries[0].isIntersecting);
             }).observe(sentinel);
         }
-        var shell = document.querySelector('.hcd-shell');
-        var toggle = document.querySelector('[data-hcd-sidebar-toggle]');
-        if (shell && toggle) {
-            var sidebar = shell.querySelector('.hcd-sidebar');
-            var mobile = window.matchMedia('(max-width: 1023px)');
-            var syncSidebar = function () {
-                var open = shell.hasAttribute('data-sidebar-open');
-                sidebar.inert = mobile.matches && !open;
-                lockScroll('data-hcd-sidebar-open', mobile.matches && open);
-            };
-            var closeSidebar = function () {
-                if (sidebar.contains(document.activeElement) && mobile.matches) toggle.focus();
-                shell.removeAttribute('data-sidebar-open');
-                toggle.setAttribute('aria-expanded', 'false');
-                syncSidebar();
-            };
-            syncSidebar();
-            mobile.addEventListener('change', closeSidebar);
-            toggle.addEventListener('click', function (e) {
-                var open = shell.hasAttribute('data-sidebar-open');
-                shell.toggleAttribute('data-sidebar-keyboard', e.detail === 0);
-                if (open) { closeSidebar(); } else {
-                    shell.setAttribute('data-sidebar-open', '');
-                    toggle.setAttribute('aria-expanded', 'true');
-                    syncSidebar();
-                    if (e.detail === 0) sidebar.querySelector('a[href], button').focus();
-                }
-            });
-            var backdrop = shell.querySelector('[data-hcd-sidebar-close]');
-            if (backdrop) backdrop.addEventListener('click', closeSidebar);
-            sidebar.addEventListener('keydown', function (e) {
-                if (e.key !== 'Tab' || !mobile.matches) return;
-                var items = Array.from(sidebar.querySelectorAll('a[href], button')).filter(function (el) { return el.getClientRects().length && !el.disabled; });
-                var first = items[0], last = items[items.length - 1];
-                if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-                else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-            });
-            document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSidebar(); });
-        }
-        var setOpen = function (group, open) {
-            group.toggleAttribute('data-open', open);
-            var btn = group.querySelector(':scope > .hcd-nav-summary > .hcd-nav-toggle');
-            if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-        };
-        document.querySelectorAll('.hcd-nav-toggle').forEach(function (btn) {
-            var group = btn.closest('.hcd-nav-group');
-            var key = 'hc-nav:' + group.querySelector('.hcd-nav-head').getAttribute('href');
-            try {
-                var saved = sessionStorage.getItem(key);
-                if (saved !== null) setOpen(group, saved === 'true');
-            } catch (e) {}
-            btn.addEventListener('click', function () {
-                setOpen(group, !group.hasAttribute('data-open'));
-                try { sessionStorage.setItem(key, String(group.hasAttribute('data-open'))); } catch (e) {}
-            });
-        });
-        var current = document.querySelector('.hcd-nav [aria-current="page"]');
-        if (current) {
-            for (var g = current.closest('.hcd-nav-group'); g; g = g.parentElement && g.parentElement.closest('.hcd-nav-group')) setOpen(g, true);
-            var rail = current.closest('.hcd-sidebar');
-            if (rail) rail.scrollTop += current.getBoundingClientRect().top - rail.getBoundingClientRect().top - rail.clientHeight / 2 + current.clientHeight / 2;
-        }
+        // The menu sheet holds the page still behind it, as polkadot.com's does.
+        var sheet = document.getElementById('pd-menu-sheet');
+        if (sheet) sheet.addEventListener('toggle', function (e) { lockScroll('data-pd-menu-open', e.newState === 'open'); });
     })();
     </script>
     <script src="/static/public/static/help-center-search.js?v={{ AssetVer }}" defer></script>
